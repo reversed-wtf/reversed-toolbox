@@ -15,6 +15,20 @@ import java.util.stream.*;
 public sealed class Bytes extends Slice implements Comparable<Bytes> {
     private static final Bytes EMPTY = new Bytes(EMPTY_ARRAY, 0, 0);
 
+    static {
+        SliceAccess.set(new SliceAccess.Accessor() {
+            @Override
+            public byte[] array(Bytes bytes) {
+                return bytes.array;
+            }
+
+            @Override
+            public int offset(Bytes bytes) {
+                return bytes.offset;
+            }
+        });
+    }
+
     Bytes(byte[] array, int offset, int length) {
         super(array, offset, length);
     }

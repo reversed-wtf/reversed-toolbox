@@ -1,6 +1,7 @@
 package wtf.reversed.toolbox.util;
 
 import com.squareup.javapoet.*;
+import wtf.reversed.toolbox.internal.*;
 import wtf.reversed.toolbox.io.*;
 
 import javax.annotation.processing.*;
@@ -59,6 +60,7 @@ final class SliceGenerator {
             .initializer("new $T(EMPTY_ARRAY, 0, 0)", thisType)
             .build());
 
+        if (type.isByte()) builder.addStaticBlock(generateStaticInitializer());
         builder.addMethod(generateConstructor());
         builder.addMethod(generateEmpty());
         builder.addMethod(generateWrapCopyOfArray1(thisType));
@@ -126,6 +128,26 @@ final class SliceGenerator {
     }
 
     // region Constructors and factories
+
+    private CodeBlock generateStaticInitializer() {
+        var accessor = TypeSpec.anonymousClassBuilder("")
+            .addSuperinterface(SliceAccess.Accessor.class)
+            .addMethod(override("array")
+                .addParameter(thisType, "bytes")
+                .returns(byte[].class)
+                .addStatement("return bytes.array")
+                .build())
+            .addMethod(override("offset")
+                .addParameter(thisType, "bytes")
+                .returns(int.class)
+                .addStatement("return bytes.offset")
+                .build())
+            .build();
+
+        return CodeBlock.builder()
+            .addStatement("$T.set($L)", SliceAccess.class, accessor)
+            .build();
+    }
 
     private MethodSpec generateConstructor() {
         var builder = MethodSpec.constructorBuilder()
