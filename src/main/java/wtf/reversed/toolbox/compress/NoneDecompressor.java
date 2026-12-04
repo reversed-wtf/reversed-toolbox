@@ -9,16 +9,19 @@ final class NoneDecompressor implements Decompressor {
     }
 
     @Override
-    public void decompress(Bytes src, Bytes.Mutable dst) {
-        if (src == dst) {
+    public void decompress(
+        byte[] src, int srcOffset, int srcLength,
+        byte[] dst, int dstOffset, int dstLength
+    ) {
+        DecompressorUtils.validate(src, srcOffset, srcLength, dst, dstOffset, dstLength);
+
+        if (srcLength != dstLength) {
+            throw new DecompressorException("srcLength (" + srcLength + ") and dstLength (" + dstLength + ") do not match");
+        }
+        if (src == dst && srcOffset == dstOffset) {
             return;
         }
-
-        if (src.length() != dst.length()) {
-            throw new DecompressorException("src.length() (" + src.length() + ") and dst.length() (" + dst.length() + ") do not match");
-        }
-
-        src.copyTo(dst, 0);
+        System.arraycopy(src, srcOffset, dst, dstOffset, srcLength);
     }
 
     @Override

@@ -1,7 +1,5 @@
 package wtf.reversed.toolbox.compress;
 
-import wtf.reversed.toolbox.collect.*;
-
 import java.util.zip.*;
 
 final class DeflateDecompressor implements Decompressor {
@@ -12,22 +10,36 @@ final class DeflateDecompressor implements Decompressor {
     }
 
     @Override
-    public void decompress(Bytes src, Bytes.Mutable dst) {
-        var srcBuffer = src.asBuffer();
-        var dstBuffer = dst.asMutableBuffer();
+    public void decompress(
+        byte[] src, int srcOffset, int srcLength,
+        byte[] dst, int dstOffset, int dstLength
+    ) {
+        DecompressorUtils.validate(src, srcOffset, srcLength, dst, dstOffset, dstLength);
 
         try (var inflater = new Inflater(nowrap)) {
-            inflater.setInput(srcBuffer);
+            inflater.setInput(src, srcOffset, srcLength);
 
+            var total = 0;
             while (!inflater.finished()) {
+                int count;
                 try {
-                    var count = inflater.inflate(dstBuffer);
-                    if (count == 0) {
-                        break;
-                    }
+                    count = inflater.inflate(dst, dstOffset + total, dstLength - total);
                 } catch (DataFormatException e) {
                     throw new DecompressorException("Invalid compressed data", e);
                 }
+                if (count == 0) {
+                    if (inflater.needsInput()) {
+                        throw new DecompressorException("Truncated input");
+                    }
+                    if (inflater.needsDictionary()) {
+                        throw new DecompressorException("Preset dictionary not supported");
+                    }
+                    throw new DecompressorException("Output is larger than " + dstLength + " bytes");
+                }
+                total += count;
+            }
+            if (total != dstLength) {
+                throw new DecompressorException("Expected " + dstLength + " bytes, got " + total);
             }
         }
     }
