@@ -1,5 +1,6 @@
 package wtf.reversed.toolbox.collect;
 
+import wtf.reversed.toolbox.internal.*;
 import wtf.reversed.toolbox.io.*;
 import wtf.reversed.toolbox.util.*;
 
@@ -47,27 +48,27 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
 
     public short getShort(int offset) {
         Check.fromIndexSize(offset, Short.BYTES, length);
-        return (short) VH_SHORT_LE.get(array, this.offset + offset);
+        return ByteArrays.getShortLE(array, this.offset + offset);
     }
 
     public int getInt(int offset) {
         Check.fromIndexSize(offset, Integer.BYTES, length);
-        return (int) VH_INT_LE.get(array, this.offset + offset);
+        return ByteArrays.getIntLE(array, this.offset + offset);
     }
 
     public long getLong(int offset) {
         Check.fromIndexSize(offset, Long.BYTES, length);
-        return (long) VH_LONG_LE.get(array, this.offset + offset);
+        return ByteArrays.getLongLE(array, this.offset + offset);
     }
 
     public float getFloat(int offset) {
         Check.fromIndexSize(offset, Float.BYTES, length);
-        return (float) VH_FLOAT_LE.get(array, this.offset + offset);
+        return ByteArrays.getFloatLE(array, this.offset + offset);
     }
 
     public double getDouble(int offset) {
         Check.fromIndexSize(offset, Double.BYTES, length);
-        return (double) VH_DOUBLE_LE.get(array, this.offset + offset);
+        return ByteArrays.getDoubleLE(array, this.offset + offset);
     }
 
     public int getUnsigned(int offset) {
@@ -214,31 +215,31 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
 
         public Mutable setShort(int offset, short value) {
             Check.fromIndexSize(offset, Short.BYTES, this.length);
-            VH_SHORT_LE.set(array, this.offset + offset, value);
+            ByteArrays.setShortLE(array, this.offset + offset, value);
             return this;
         }
 
         public Mutable setInt(int offset, int value) {
             Check.fromIndexSize(offset, Integer.BYTES, this.length);
-            VH_INT_LE.set(array, this.offset + offset, value);
+            ByteArrays.setIntLE(array, this.offset + offset, value);
             return this;
         }
 
         public Mutable setLong(int offset, long value) {
             Check.fromIndexSize(offset, Long.BYTES, this.length);
-            VH_LONG_LE.set(array, this.offset + offset, value);
+            ByteArrays.setLongLE(array, this.offset + offset, value);
             return this;
         }
 
         public Mutable setFloat(int offset, float value) {
             Check.fromIndexSize(offset, Float.BYTES, this.length);
-            VH_FLOAT_LE.set(array, this.offset + offset, value);
+            ByteArrays.setFloatLE(array, this.offset + offset, value);
             return this;
         }
 
         public Mutable setDouble(int offset, double value) {
             Check.fromIndexSize(offset, Double.BYTES, this.length);
-            VH_DOUBLE_LE.set(array, this.offset + offset, value);
+            ByteArrays.setDoubleLE(array, this.offset + offset, value);
             return this;
         }
 

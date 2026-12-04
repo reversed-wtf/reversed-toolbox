@@ -39,10 +39,6 @@ enum SliceType {
         return bufferType;
     }
 
-    int primitiveSize() {
-        return primitiveSize;
-    }
-
     int primitiveShift() {
         return Integer.numberOfTrailingZeros(primitiveSize);
     }
@@ -56,12 +52,13 @@ enum SliceType {
         return Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
-    String varHandleName(ByteOrder order) {
-        return "VH_" + primitiveType.getSimpleName().toUpperCase()
-            + (order == ByteOrder.LITTLE_ENDIAN ? "_LE" : "_BE");
+    String baGetMethodName(ByteOrder order) {
+        return "get" + capitalizedPrimitiveName()
+            + (order == ByteOrder.LITTLE_ENDIAN ? "LE" : "BE");
     }
 
-    public boolean isIntegral() {
-        return this != Floats && this != Doubles;
+    String baSetMethodName(ByteOrder order) {
+        return "set" + capitalizedPrimitiveName()
+            + (order == ByteOrder.LITTLE_ENDIAN ? "LE" : "BE");
     }
 }
