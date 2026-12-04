@@ -1,34 +1,55 @@
 package wtf.reversed.toolbox.type;
 
+import wtf.reversed.toolbox.io.*;
 import wtf.reversed.toolbox.util.*;
 
+import java.io.*;
+import java.nio.*;
 import java.nio.charset.*;
 
 public record FourCC(int value) {
-    public static FourCC of(String value) {
-        byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
-        Check.argument(bytes.length == 4, "value must be four ASCII characters long");
-        for (byte b : bytes) {
-            Check.argument(b > 0, "found a non-ASCII character");
+    public FourCC {
+        for (int i = 0; i < 4; i++) {
+            Check.argument(isPrint(value >>> (i * 8) & 0xFF),
+                "FourCC must only contain printable ASCII characters");
         }
-        return of(bytes[0], bytes[1], bytes[2], bytes[3]);
     }
 
-    public static FourCC of(byte b1, byte b2, byte b3, byte b4) {
-        return new FourCC(b1 << 24 | b2 << 16 | b3 << 8 | b4);
+    public static FourCC read(BinaryReader reader) throws IOException {
+        var order = reader.order();
+        var result = new FourCC(reader.order(ByteOrder.LITTLE_ENDIAN).readInt());
+        reader.order(order);
+        return result;
     }
 
-    public static FourCC of(int value) {
-        return new FourCC(value);
+    public static FourCC parse(String s) {
+        Check.argument(s.length() == 4, "FourCC must be 4 characters long");
+
+        int result = 0;
+        for (int i = 0; i < 4; i++) {
+            char c = s.charAt(i);
+            Check.argument(isPrint(c), "FourCC must only contain printable ASCII characters");
+            result = result >>> 8 | c << 24;
+        }
+        return new FourCC(result);
+    }
+
+    private static boolean isPrint(int cp) {
+        return cp >= ' ' && cp <= '~';
+    }
+
+    public void write(BinaryWriter writer) throws IOException {
+        var order = writer.order();
+        writer.order(ByteOrder.LITTLE_ENDIAN).writeInt(value);
+        writer.order(order);
     }
 
     @Override
     public String toString() {
-        byte[] b = new byte[4];
-        b[0] = (byte) (value >> 24);
-        b[1] = (byte) (value >> 16);
-        b[2] = (byte) (value >> 8);
-        b[3] = (byte) (value);
-        return new String(b, StandardCharsets.ISO_8859_1);
+        byte[] chars = new byte[4];
+        for (int i = 0; i < 4; i++) {
+            chars[i] = (byte) (value >>> (i * 8));
+        }
+        return new String(chars, StandardCharsets.ISO_8859_1);
     }
 }
