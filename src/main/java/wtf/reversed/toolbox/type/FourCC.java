@@ -36,9 +36,11 @@ public record FourCC(int value) {
      */
     public static FourCC read(BinaryReader reader) throws IOException {
         var order = reader.order();
-        var result = new FourCC(reader.order(ByteOrder.LITTLE_ENDIAN).readInt());
-        reader.order(order);
-        return result;
+        try {
+            return new FourCC(reader.order(ByteOrder.LITTLE_ENDIAN).readInt());
+        } finally {
+            reader.order(order);
+        }
     }
 
     /**
@@ -72,8 +74,12 @@ public record FourCC(int value) {
      */
     public void write(BinaryWriter writer) throws IOException {
         var order = writer.order();
-        writer.order(ByteOrder.LITTLE_ENDIAN).writeInt(value);
-        writer.order(order);
+        writer.order(ByteOrder.LITTLE_ENDIAN);
+        try {
+            writer.writeInt(value);
+        } finally {
+            writer.order(order);
+        }
     }
 
     /**
