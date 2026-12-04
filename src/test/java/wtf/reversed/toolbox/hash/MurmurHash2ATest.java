@@ -6,7 +6,12 @@ import wtf.reversed.toolbox.collect.*;
 
 import static org.assertj.core.api.Assertions.*;
 
-class MurmurHash2ATest {
+class MurmurHash2ATest extends HashFunctionTest {
+    @Override
+    HashFunction hashFunction() {
+        return HashFunction.murmur2A(0x9E3779B1);
+    }
+
     @ParameterizedTest
     @CsvSource({
         "0,  00000000, 00000000",

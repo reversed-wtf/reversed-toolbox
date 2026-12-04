@@ -17,14 +17,14 @@ final class StandardHash implements HashFunction {
     }
 
     @Override
-    public HashCode hash(Bytes src) {
+    public HashCode hash(byte[] array, int offset, int length) {
         MessageDigest digest;
         try {
             digest = (MessageDigest) prototype.clone();
         } catch (CloneNotSupportedException e) {
             throw new AssertionError(e); // already checked
         }
-        digest.update(src.asBuffer());
+        digest.update(array, offset, length);
         return HashCode.ofBytes(Bytes.wrap(digest.digest()));
     }
 }

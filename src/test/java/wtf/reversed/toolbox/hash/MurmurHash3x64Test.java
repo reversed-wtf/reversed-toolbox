@@ -8,7 +8,12 @@ import java.util.*;
 
 import static org.assertj.core.api.Assertions.*;
 
-class MurmurHash3x64Test {
+class MurmurHash3x64Test extends HashFunctionTest {
+    @Override
+    HashFunction hashFunction() {
+        return HashFunction.murmur3(0x9E3779B1);
+    }
+
     @ParameterizedTest
     @CsvFileSource(resources = "MurmurHash3x64.csv")
     void testMurmurHash3x64(int length, String seedString, String expectedString) {

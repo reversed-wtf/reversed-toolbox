@@ -1,31 +1,33 @@
 package wtf.reversed.toolbox.hash;
 
-import wtf.reversed.toolbox.collect.*;
+import wtf.reversed.toolbox.internal.*;
+import wtf.reversed.toolbox.util.*;
 
 import static wtf.reversed.toolbox.hash.MurmurShared.*;
 
 record MurmurHash64B(long seed) implements HashFunction {
     @Override
-    public HashCode hash(Bytes input) {
-        int length = input.length();
-        int offset = 0;
+    public HashCode hash(byte[] array, int offset, int length) {
+        Check.fromIndexSize(offset, length, array.length);
+        var pos = offset;
+        var end = offset + length;
 
         int h1 = (int) seed ^ length;
         int h2 = (int) (seed >>> 32);
 
-        while (offset <= length - 8) {
-            h1 = mmix(h1, input.getInt(offset));
-            h2 = mmix(h2, input.getInt(offset + 4));
-            offset += 8;
+        while (pos <= end - 8) {
+            h1 = mmix(h1, ByteArrays.getIntLE(array, pos));
+            h2 = mmix(h2, ByteArrays.getIntLE(array, pos + 4));
+            pos += 8;
         }
 
-        if (offset <= length - 4) {
-            h1 = mmix(h1, input.getInt(offset));
-            offset += 4;
+        if (pos <= end - 4) {
+            h1 = mmix(h1, ByteArrays.getIntLE(array, pos));
+            pos += 4;
         }
 
-        if (length > offset) {
-            h2 ^= readRemainingInt(input, offset);
+        if (pos < end) {
+            h2 ^= readRemainingInt(array, pos, end);
             h2 *= M;
         }
 

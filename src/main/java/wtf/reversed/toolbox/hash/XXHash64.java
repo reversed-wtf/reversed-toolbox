@@ -1,21 +1,24 @@
 package wtf.reversed.toolbox.hash;
 
-import wtf.reversed.toolbox.collect.*;
+import wtf.reversed.toolbox.internal.*;
+import wtf.reversed.toolbox.util.*;
 
 record XXHash64(long seed) implements HashFunction {
-    private static final long PRIME64_1 = 0x9e3779b185ebca87L;
-    private static final long PRIME64_2 = 0xc2b2ae3d27d4eb4fL;
-    private static final long PRIME64_3 = 0x165667b19e3779f9L;
-    private static final long PRIME64_4 = 0x85ebca77c2b2ae63L;
-    private static final long PRIME64_5 = 0x27d4eb2f165667c5L;
+    private static final long PRIME64_1 = 0x9E37_79B1_85EB_CA87L;
+    private static final long PRIME64_2 = 0xC2B2_AE3D_27D4_EB4FL;
+    private static final long PRIME64_3 = 0x1656_67B1_9E37_79F9L;
+    private static final long PRIME64_4 = 0x85EB_CA77_C2B2_AE63L;
+    private static final long PRIME64_5 = 0x27D4_EB2F_1656_67C5L;
 
     @Override
-    public HashCode hash(Bytes input) {
-        var length = input.length();
-        var offset = 0;
+    public HashCode hash(byte[] array, int offset, int length) {
+        Check.fromIndexSize(offset, length, array.length);
+        var pos = offset;
+        var end = offset + length;
 
         long acc;
-        if (offset + 32 <= length) {
+        int limit = end - 32;
+        if (pos <= limit) {
             // Step 1: Initialize internal accumulators
             long acc1 = seed + PRIME64_1 + PRIME64_2;
             long acc2 = seed + PRIME64_2;
@@ -24,12 +27,12 @@ record XXHash64(long seed) implements HashFunction {
 
             // Step 2: Process stripes
             do {
-                acc1 = round(acc1, input.getLong(offset));
-                acc2 = round(acc2, input.getLong(offset + 8));
-                acc3 = round(acc3, input.getLong(offset + 16));
-                acc4 = round(acc4, input.getLong(offset + 24));
-                offset += 32;
-            } while (offset + 32 <= length);
+                acc1 = round(acc1, ByteArrays.getLongLE(array, pos));
+                acc2 = round(acc2, ByteArrays.getLongLE(array, pos + 8));
+                acc3 = round(acc3, ByteArrays.getLongLE(array, pos + 16));
+                acc4 = round(acc4, ByteArrays.getLongLE(array, pos + 24));
+                pos += 32;
+            } while (pos <= limit);
 
             // Step 3: Accumulator convergence
             acc = Long.rotateLeft(acc1, 1)
@@ -50,27 +53,27 @@ record XXHash64(long seed) implements HashFunction {
         acc = acc + length;
 
         // Step 5: Consume remaining input
-        while (offset + 8 <= length) {
-            long lane = input.getLong(offset);
+        while (pos <= end - 8) {
+            long lane = ByteArrays.getLongLE(array, pos);
             acc = acc ^ round(0, lane);
             acc = Long.rotateLeft(acc, 27) * PRIME64_1;
             acc = acc + PRIME64_4;
-            offset += 8;
+            pos += 8;
         }
 
-        if (offset + 4 <= length) {
-            long lane = input.getUnsignedInt(offset);
+        if (pos <= end - 4) {
+            long lane = Integer.toUnsignedLong(ByteArrays.getIntLE(array, pos));
             acc = acc ^ (lane * PRIME64_1);
             acc = Long.rotateLeft(acc, 23) * PRIME64_2;
             acc = acc + PRIME64_3;
-            offset += 4;
+            pos += 4;
         }
 
-        while (offset + 1 <= length) {
-            long lane = input.getUnsigned(offset);
+        while (pos < end) {
+            long lane = Byte.toUnsignedLong(array[pos]);
             acc = acc ^ (lane * PRIME64_5);
             acc = Long.rotateLeft(acc, 11) * PRIME64_1;
-            offset++;
+            pos++;
         }
 
         // Step 6: Final mix (avalanche)

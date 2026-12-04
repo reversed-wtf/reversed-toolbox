@@ -1,21 +1,24 @@
 package wtf.reversed.toolbox.hash;
 
-import wtf.reversed.toolbox.collect.*;
+import wtf.reversed.toolbox.internal.*;
+import wtf.reversed.toolbox.util.*;
 
 record XXHash32(int seed) implements HashFunction {
-    private static final int PRIME32_1 = 0x9e3779b1;
-    private static final int PRIME32_2 = 0x85ebca77;
-    private static final int PRIME32_3 = 0xc2b2ae3d;
-    private static final int PRIME32_4 = 0x27d4eb2f;
-    private static final int PRIME32_5 = 0x165667b1;
+    private static final int PRIME32_1 = 0x9E37_79B1;
+    private static final int PRIME32_2 = 0x85EB_CA77;
+    private static final int PRIME32_3 = 0xC2B2_AE3D;
+    private static final int PRIME32_4 = 0x27D4_EB2F;
+    private static final int PRIME32_5 = 0x1656_67B1;
 
     @Override
-    public HashCode hash(Bytes input) {
-        var length = input.length();
-        var offset = 0;
+    public HashCode hash(byte[] array, int offset, int length) {
+        Check.fromIndexSize(offset, length, array.length);
+        var pos = offset;
+        var end = offset + length;
 
         int acc;
-        if (offset + 16 <= length) {
+        int limit = end - 16;
+        if (pos <= limit) {
             // Step 1: Initialize internal accumulators
             int acc1 = seed + PRIME32_1 + PRIME32_2;
             int acc2 = seed + PRIME32_2;
@@ -24,12 +27,12 @@ record XXHash32(int seed) implements HashFunction {
 
             // Step 2: Process stripes
             do {
-                acc1 = round(acc1, input.getInt(offset));
-                acc2 = round(acc2, input.getInt(offset + 4));
-                acc3 = round(acc3, input.getInt(offset + 8));
-                acc4 = round(acc4, input.getInt(offset + 12));
-                offset += 16;
-            } while (offset + 16 <= length);
+                acc1 = round(acc1, ByteArrays.getIntLE(array, pos));
+                acc2 = round(acc2, ByteArrays.getIntLE(array, pos + 4));
+                acc3 = round(acc3, ByteArrays.getIntLE(array, pos + 8));
+                acc4 = round(acc4, ByteArrays.getIntLE(array, pos + 12));
+                pos += 16;
+            } while (pos <= limit);
 
             // Step 3: Accumulator convergence
             acc = Integer.rotateLeft(acc1, 1)
@@ -45,18 +48,18 @@ record XXHash32(int seed) implements HashFunction {
         acc = acc + length;
 
         // Step 5: Consume remaining input
-        while (offset + 4 <= length) {
-            int lane = input.getInt(offset);
+        while (pos <= end - 4) {
+            int lane = ByteArrays.getIntLE(array, pos);
             acc = acc + (lane * PRIME32_3);
             acc = Integer.rotateLeft(acc, 17) * PRIME32_4;
-            offset += 4;
+            pos += 4;
         }
 
-        while (offset + 1 <= length) {
-            int lane = input.getUnsigned(offset);
+        while (pos < end) {
+            int lane = Byte.toUnsignedInt(array[pos]);
             acc = acc + (lane * PRIME32_5);
             acc = Integer.rotateLeft(acc, 11) * PRIME32_1;
-            offset++;
+            pos++;
         }
 
         // Step 6: Final mix (avalanche)

@@ -1,6 +1,7 @@
 package wtf.reversed.toolbox.hash;
 
 import wtf.reversed.toolbox.collect.*;
+import wtf.reversed.toolbox.internal.*;
 
 import java.nio.charset.*;
 
@@ -97,10 +98,23 @@ public interface HashFunction {
     /**
      * Hashes the given byte sequence.
      *
+     * @param array  the bytes to hash
+     * @param offset the offset into the array
+     * @param length the number of bytes to hash
+     * @return the resulting hash code
+     */
+    HashCode hash(byte[] array, int offset, int length);
+
+    /**
+     * Hashes the given byte sequence.
+     *
      * @param input the bytes to hash
      * @return the resulting hash code
      */
-    HashCode hash(Bytes input);
+    default HashCode hash(Bytes input) {
+        var accessor = SliceAccess.get();
+        return hash(accessor.array(input), accessor.offset(input), input.length());
+    }
 
     /**
      * Hashes the UTF-8 encoding of the given character sequence.
