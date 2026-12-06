@@ -19,7 +19,7 @@ public final class LiteralDecoder {
 
         int symbol = 1;
         while (symbol < 0x100) {
-            symbol = (symbol << 1) | rangeDecoder.decodeBit(probs, offset + symbol);
+            symbol = (symbol << 1) | rangeDecoder.bit(probs, offset + symbol);
         }
         return (byte) symbol;
     }
@@ -32,7 +32,7 @@ public final class LiteralDecoder {
         while (symbol < 0x100) {
             match <<= 1;
             int matchBit = (match >>> 8) & 1;
-            int bit = rangeDecoder.decodeBit(probs, offset + ((1 + matchBit) << 8) + symbol);
+            int bit = rangeDecoder.bit(probs, offset + ((1 + matchBit) << 8) + symbol);
             symbol = (symbol << 1) | bit;
             if (bit != matchBit) {
                 break;
@@ -40,7 +40,7 @@ public final class LiteralDecoder {
         }
 
         while (symbol < 0x100) {
-            symbol = (symbol << 1) | rangeDecoder.decodeBit(probs, offset + symbol);
+            symbol = (symbol << 1) | rangeDecoder.bit(probs, offset + symbol);
         }
 
         return (byte) symbol;

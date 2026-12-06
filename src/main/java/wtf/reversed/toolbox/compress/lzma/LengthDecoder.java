@@ -21,12 +21,12 @@ public final class LengthDecoder {
     }
 
     int decode(RangeDecoder rangeDecoder, int posState) {
-        if (rangeDecoder.decodeBit(choice, 0) == 0) {
-            return rangeDecoder.decodeBitTree(lowTrees, posState << LOW_BITS, LOW_BITS);
+        if (rangeDecoder.bit(choice, 0) == 0) {
+            return rangeDecoder.bitTree(lowTrees, posState << LOW_BITS, 1 << LOW_BITS) - (1 << LOW_BITS);
         }
-        if (rangeDecoder.decodeBit(choice, 1) == 0) {
-            return MID_OFFSET + rangeDecoder.decodeBitTree(midTrees, posState << MID_BITS, MID_BITS);
+        if (rangeDecoder.bit(choice, 1) == 0) {
+            return MID_OFFSET + rangeDecoder.bitTree(midTrees, posState << MID_BITS, 1 << MID_BITS) - (1 << MID_BITS);
         }
-        return HIGH_OFFSET + rangeDecoder.decodeBitTree(highTree, 0, HIGH_BITS);
+        return HIGH_OFFSET + rangeDecoder.bitTree(highTree, 0, 1 << HIGH_BITS) - (1 << HIGH_BITS);
     }
 }

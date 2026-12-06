@@ -69,22 +69,22 @@ public final class LZMADecoder {
 
         while (true) {
             if (dstPos == dstEnd && !endMarkerRequired) {
-                if (rangeDecoder.isFinishedOk()) {
+                if (rangeDecoder.isFinished()) {
                     break;
                 }
                 endMarkerRequired = true;
             }
 
             int posState = (dstPos - dstOff) & settings.pbMask();
-            if (rangeDecoder.decodeBit(isMatch, (state << POS_STATE_BITS) + posState) == 0) {
+            if (rangeDecoder.bit(isMatch, (state << POS_STATE_BITS) + posState) == 0) {
                 decodeLiteral(dst, dstOff, dstEnd, dstPos++);
                 continue;
             }
 
-            int length = rangeDecoder.decodeBit(isRep, state) == 0 ? decodeMatch(posState) : decodeRep(posState);
+            int length = rangeDecoder.bit(isRep, state) == 0 ? decodeMatch(posState) : decodeRep(posState);
             if (rep0 == -1) {                       // end marker
                 if (dstPos != dstEnd) {
-                    throw new DecompressorException("End marker at wrong position: position=" + dstPos + ", expected=" + dstLen);
+                    throw new DecompressorException("End marker at wrong position: position=" + (dstPos - dstOff) + ", expected=" + dstLen);
                 }
                 break;
             }
@@ -94,7 +94,7 @@ public final class LZMADecoder {
             LZUtils.copyReference(dst, dstOff, dstLen, dstPos, rep0 + 1, length);
             dstPos += length;
         }
-        if (!rangeDecoder.isFinishedOk()) {
+        if (!rangeDecoder.isFinished()) {
             throw new DecompressorException("Range decoder did not finish cleanly");
         }
     }
@@ -122,17 +122,17 @@ public final class LZMADecoder {
     }
 
     private int decodeRep(int posState) {
-        if (rangeDecoder.decodeBit(isRep0, state) == 0) {
-            if (rangeDecoder.decodeBit(isRep0Long, (state << POS_STATE_BITS) + posState) == 0) {
+        if (rangeDecoder.bit(isRep0, state) == 0) {
+            if (rangeDecoder.bit(isRep0Long, (state << POS_STATE_BITS) + posState) == 0) {
                 // SHORTREP
                 state = state < LITERAL_STATES ? 9 : 11;
                 return 1;
             }
         } else {
             int distance = rep1;     // LONGREP[1]
-            if (rangeDecoder.decodeBit(isRep1, state) != 0) {
+            if (rangeDecoder.bit(isRep1, state) != 0) {
                 distance = rep2;     // LONGREP[2]
-                if (rangeDecoder.decodeBit(isRep2, state) != 0) {
+                if (rangeDecoder.bit(isRep2, state) != 0) {
                     distance = rep3; // LONGREP[3]
                     rep3 = rep2;
                 }

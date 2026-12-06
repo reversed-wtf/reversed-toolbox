@@ -20,7 +20,7 @@ public final class DistanceDecoder {
     }
 
     int decode(RangeDecoder rangeDecoder, int length) {
-        int slot = rangeDecoder.decodeBitTree(slotTrees, slotTreeIndex(length) << SLOT_BITS, SLOT_BITS);
+        int slot = rangeDecoder.bitTree(slotTrees, slotTreeIndex(length) << SLOT_BITS, 1 << SLOT_BITS) - (1 << SLOT_BITS);
         if (slot < FIRST_EXTRA_BITS_SLOT) {
             return slot;
         }
@@ -28,10 +28,10 @@ public final class DistanceDecoder {
         int extraBits = (slot >> 1) - 1;
         int base = (2 | (slot & 1)) << extraBits;
         if (slot < FIRST_DIRECT_SLOT) {
-            return base + rangeDecoder.decodeReverseBitTree(extraBitTrees, base - slot - 1, extraBits);
+            return base + rangeDecoder.bitTreeReverse(extraBitTrees, base - slot - 1, extraBits);
         }
-        int direct = rangeDecoder.decodeDirectBits(extraBits - ALIGN_BITS) << ALIGN_BITS;
-        return base + direct + rangeDecoder.decodeReverseBitTree(alignTree, 0, ALIGN_BITS);
+        int direct = rangeDecoder.direct(extraBits - ALIGN_BITS) << ALIGN_BITS;
+        return base + direct + rangeDecoder.bitTreeReverse(alignTree, 0, ALIGN_BITS);
     }
 
     private int slotTreeIndex(int length) {

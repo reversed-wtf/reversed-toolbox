@@ -7,13 +7,15 @@ import wtf.reversed.toolbox.util.*;
 import java.util.*;
 
 public final class RangeDecoder {
-    private static final int TOP_MASK = -(1 << 24);
-    private static final int NUM_BIT_MODEL_TOTAL_BITS = 11;
-    private static final int BIT_MODEL_TOTAL = (1 << NUM_BIT_MODEL_TOTAL_BITS);
-    private static final int NUM_MOVE_BITS = 5;
+    private static final int RC_SHIFT_BITS = 8;
+    private static final int RC_TOP_BITS = 24;
+    private static final int RC_TOP_VALUE = 1 << RC_TOP_BITS;
+    private static final int RC_BIT_MODEL_TOTAL_BITS = 11;
+    private static final int RC_BIT_MODEL_TOTAL = 1 << RC_BIT_MODEL_TOTAL_BITS;
+    private static final int RC_MOVE_BITS = 5;
 
     private final byte[] array;
-    private final int end;
+    private final int limit;
     private int pos;
     private int range;
     private int code;
@@ -21,83 +23,98 @@ public final class RangeDecoder {
     public RangeDecoder(byte[] array, int offset, int length) {
         Check.fromIndexSize(offset, length, array.length);
         this.array = array;
-        this.end = offset + length;
+        this.limit = offset + length;
         this.pos = offset;
 
         if (readByte() != 0) {
             throw new DecompressorException("Invalid first byte: expected 0");
         }
         range = 0xFFFF_FFFF;
-        code = Integer.reverseBytes(LZUtils.getIntLE(array, pos, end)); // big-endian
+        code = Integer.reverseBytes(LZUtils.getIntLE(array, pos, limit)); // big-endian
         pos += Integer.BYTES;
     }
 
-    private int readByte() {
-        return LZUtils.getUnsigned(array, pos++, end);
-    }
-
     static void initBitModels(short[] probs) {
-        Arrays.fill(probs, (short) (BIT_MODEL_TOTAL >>> 1));
+        Arrays.fill(probs, (short) (RC_BIT_MODEL_TOTAL >>> 1));
     }
 
-    int decodeBitTree(short[] probs, int base, int bits) {
-        int m = 1;
-        for (int bitIndex = bits; bitIndex != 0; bitIndex--) {
-            m = (m << 1) + decodeBit(probs, base + m);
+    boolean isFinished() {
+        return code == 0;
+    }
+
+    void normalize() {
+        if (Integer.compareUnsigned(range, RC_TOP_VALUE) < 0) {
+            range <<= RC_SHIFT_BITS;
+            code = (code << RC_SHIFT_BITS) + readByte();
         }
-        return m - (1 << bits);
     }
 
-    int decodeBit(short[] probs, int index) {
-        int prob = probs[index];
-        int newBound = (range >>> NUM_BIT_MODEL_TOTAL_BITS) * prob;
+    @SuppressWarnings("lossy-conversions")
+    int bit(short[] probs, int index) {
+        short prob = probs[index];
+        normalize();
+        int bound = (range >>> RC_BIT_MODEL_TOTAL_BITS) * prob;
+
         int bit;
-        if (Integer.compareUnsigned(code, newBound) < 0) {
-            range = newBound;
-            probs[index] = (short) (prob + ((BIT_MODEL_TOTAL - prob) >>> NUM_MOVE_BITS));
+        if (Integer.compareUnsigned(code, bound) < 0) {
+            range = bound;
+            prob += (RC_BIT_MODEL_TOTAL - prob) >>> RC_MOVE_BITS;
             bit = 0;
         } else {
-            range -= newBound;
-            code -= newBound;
-            probs[index] = (short) (prob - (prob >>> NUM_MOVE_BITS));
+            range -= bound;
+            code -= bound;
+            prob -= prob >>> RC_MOVE_BITS;
             bit = 1;
         }
-        refill();
+
+        probs[index] = prob;
         return bit;
     }
 
-    int decodeDirectBits(int count) {
-        int result = 0;
-        for (int i = count; i != 0; i--) {
-            range >>>= 1;
-            int t = ((code - range) >>> 31);
-            code -= range & (t - 1);
-            result = (result << 1) | (1 - t);
+    int bitTree(short[] probs, int base, int limit) {
+        int symbol = 1;
 
-            refill();
-        }
-        return result;
-    }
+        do {
+            if (bit(probs, base + symbol) != 0) {
+                symbol = (symbol << 1) + 1;
+            } else {
+                symbol <<= 1;
+            }
+        } while (symbol < limit);
 
-    private void refill() {
-        if ((range & TOP_MASK) == 0) {
-            code = (code << 8) | readByte();
-            range <<= 8;
-        }
-    }
-
-    int decodeReverseBitTree(short[] probs, int base, int bits) {
-        int m = 1;
-        int symbol = 0;
-        for (int i = 0; i < bits; i++) {
-            int bit = decodeBit(probs, base + m);
-            m = (m << 1) + bit;
-            symbol |= bit << i;
-        }
         return symbol;
     }
 
-    boolean isFinishedOk() {
-        return code == 0;
+    int bitTreeReverse(short[] probs, int base, int limit) {
+        int symbol = 1;
+        int i = 0;
+
+        int result = 0;
+        do {
+            if (bit(probs, base + symbol) != 0) {
+                symbol = (symbol << 1) + 1;
+                result += 1 << i;
+            } else {
+                symbol <<= 1;
+            }
+        } while (++i < limit);
+        return result;
+    }
+
+    int direct(int limit) {
+        int result = 0;
+        do {
+            normalize();
+            range >>>= 1;
+            code -= range;
+            int mask = code >> 31;
+            code += range & mask;
+            result = (result << 1) + mask + 1;
+        } while (--limit > 0);
+        return result;
+    }
+
+    private int readByte() {
+        return LZUtils.getUnsigned(array, pos++, limit);
     }
 }
