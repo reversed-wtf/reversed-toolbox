@@ -77,20 +77,6 @@ public final class RangeDecoder {
         return bit;
     }
 
-    int bitTree(short[] probs, int base, int limit) {
-        int symbol = 1;
-
-        do {
-            if (bit(probs, base + symbol) != 0) {
-                symbol = (symbol << 1) + 1;
-            } else {
-                symbol <<= 1;
-            }
-        } while (symbol < limit);
-
-        return symbol;
-    }
-
     int bitTree(short[] probs, int limit) {
         int symbol = 1;
 

@@ -4,33 +4,46 @@ import wtf.reversed.toolbox.compress.*;
 import wtf.reversed.toolbox.compress.internal.*;
 
 public final class LZMADecoder {
+    private static final int POS_STATE_MAX = 1 << 4;
+
+    private static final int STATE_LIT_LIT = 0;
+    private static final int STATE_MATCH_LIT_LIT = 1;
+    private static final int STATE_REP_LIT_LIT = 2;
+    private static final int STATE_SHORTREP_LIT_LIT = 3;
+    private static final int STATE_MATCH_LIT = 4;
+    private static final int STATE_REP_LIT = 5;
+    private static final int STATE_SHORTREP_LIT = 6;
+    private static final int STATE_LIT_MATCH = 7;
+    private static final int STATE_LIT_LONGREP = 8;
+    private static final int STATE_LIT_SHORTREP = 9;
+    private static final int STATE_NONLIT_MATCH = 10;
+    private static final int STATE_NONLIT_REP = 11;
+
     private static final int STATES = 12;
-    private static final int LITERAL_STATES = 7;
-    private static final int MIN_MATCH_LENGTH = 2;
-    static final int POS_STATE_BITS = 4;
+    private static final int LIT_STATES = 7;
 
     private final LZMASettings settings;
-    private final RangeDecoder rangeDecoder;
+    private final RangeDecoder rc;
     private final LiteralDecoder literals;
     private final LengthDecoder lengths = new LengthDecoder();
     private final LengthDecoder repLengths = new LengthDecoder();
     private final DistanceDecoder distances = new DistanceDecoder();
 
-    private final short[] isMatch = new short[STATES << POS_STATE_BITS];
+    private final short[][] isMatch = new short[STATES][POS_STATE_MAX];
     private final short[] isRep = new short[STATES];
     private final short[] isRep0 = new short[STATES];
     private final short[] isRep1 = new short[STATES];
     private final short[] isRep2 = new short[STATES];
-    private final short[] isRep0Long = new short[STATES << POS_STATE_BITS];
+    private final short[][] isRep0Long = new short[STATES][POS_STATE_MAX];
 
     // Short history of recent packet types, only used as probability context;
     // states 0..6 mean the previous packet was a literal
     private int state;
     private int rep0, rep1, rep2, rep3;
 
-    private LZMADecoder(LZMASettings settings, RangeDecoder rangeDecoder) {
+    private LZMADecoder(LZMASettings settings, RangeDecoder rc) {
         this.settings = settings;
-        this.rangeDecoder = rangeDecoder;
+        this.rc = rc;
         this.literals = new LiteralDecoder(settings.lc(), settings.lp());
 
         RangeDecoder.initProbs(isMatch);
@@ -67,80 +80,124 @@ public final class LZMADecoder {
         int dstPos = dstOff;
         int dstEnd = dstOff + dstLen;
 
-        while (true) {
-            if (dstPos == dstEnd && !endMarkerRequired) {
-                if (rangeDecoder.isFinished()) {
-                    break;
-                }
-                endMarkerRequired = true;
-            }
-
+        boolean endMarker = false;
+        while (dstPos < dstEnd) {
             int posState = (dstPos - dstOff) & settings.pbMask();
-            if (rangeDecoder.bit(isMatch, (state << POS_STATE_BITS) + posState) == 0) {
-                decodeLiteral(dst, dstOff, dstEnd, dstPos++);
+            if (rc.bit(isMatch[state], posState) == 0) {
+                literal(dst, dstOff, dstEnd, dstPos++);
                 continue;
             }
 
-            int length = rangeDecoder.bit(isRep, state) == 0 ? decodeMatch(posState) : decodeRep(posState);
-            if (rep0 == -1) {                       // end marker
-                if (dstPos != dstEnd) {
-                    throw new DecompressorException("End marker at wrong position: position=" + (dstPos - dstOff) + ", expected=" + dstLen);
-                }
+            int length = rc.bit(isRep, state) != 0
+                ? repMatch(posState)
+                : match(posState);
+
+            if (rep0 == -1) {
+                endMarker = true;
                 break;
             }
-            if (rep0 >= settings.dictionarySize()) {
+
+            // dict_repeat
+            if (Integer.compareUnsigned(rep0, settings.dictionarySize()) >= 0) {
                 throw new DecompressorException("Distance exceeds dictionary size: distance=" + (rep0 + 1) + ", dictionarySize=" + settings.dictionarySize());
             }
             LZUtils.copyReference(dst, dstOff, dstLen, dstPos, rep0 + 1, length);
             dstPos += length;
         }
-        if (!rangeDecoder.isFinished()) {
+
+        // .lzma only, not in the kernel: the output is full, but an end marker must follow
+        // (unknown size) or may follow (known size, code != 0)
+        if (!endMarker && (endMarkerRequired || !rc.isFinished())) {
+            endMarker = endMarker((dstPos - dstOff) & settings.pbMask());
+            if (!endMarker) {
+                throw new DecompressorException("Expected end marker");
+            }
+        }
+        if (dstPos != dstEnd) {
+            throw new DecompressorException("End marker at wrong position");
+        }
+        if (!rc.isFinished()) {
             throw new DecompressorException("Range decoder did not finish cleanly");
         }
     }
 
-    private void decodeLiteral(byte[] dst, int dstOff, int dstEnd, int pos) {
+    private void literal(byte[] dst, int dstOff, int dstEnd, int pos) {
         int prevByte = pos == dstOff ? 0 : Byte.toUnsignedInt(dst[pos - 1]);
-        int matchByte = state < LITERAL_STATES ? -1 : Byte.toUnsignedInt(dst[pos - rep0 - 1]);
-        byte value = literals.decode(rangeDecoder, pos - dstOff, prevByte, matchByte);
+        int matchByte = stateIsLiteral() ? -1 : Byte.toUnsignedInt(dst[pos - rep0 - 1]);
+        byte value = literals.decode(rc, pos - dstOff, prevByte, matchByte);
         if (pos >= dstEnd) {
             throw new DecompressorException("Literal exceeds destination buffer: pos=" + pos + ", dstEnd=" + dstEnd);
         }
         dst[pos] = value;
-        state = state < 4 ? 0 : state < 10 ? state - 3 : state - 6;
+        stateLiteral();
     }
 
-    private int decodeMatch(int posState) {
-        int length = lengths.decode(rangeDecoder, posState);
+    private int match(int posState) {
+        int length = lengths.decode(rc, posState);
         rep3 = rep2;
         rep2 = rep1;
         rep1 = rep0;
-        rep0 = distances.decode(rangeDecoder, length);
-        state = state < LITERAL_STATES ? 7 : 10;
+        rep0 = distances.decode(rc, length);
+        stateMatch();
         return length;
     }
 
-    private int decodeRep(int posState) {
-        if (rangeDecoder.bit(isRep0, state) == 0) {
-            if (rangeDecoder.bit(isRep0Long, (state << POS_STATE_BITS) + posState) == 0) {
-                // SHORTREP
-                state = state < LITERAL_STATES ? 9 : 11;
+    private int repMatch(int posState) {
+        if (rc.bit(isRep0, state) == 0) {
+            if (rc.bit(isRep0Long[state], posState) == 0) {
+                stateShortRep();
                 return 1;
             }
         } else {
-            int distance = rep1;     // LONGREP[1]
-            if (rangeDecoder.bit(isRep1, state) != 0) {
-                distance = rep2;     // LONGREP[2]
-                if (rangeDecoder.bit(isRep2, state) != 0) {
-                    distance = rep3; // LONGREP[3]
+            int tmp;
+            if (rc.bit(isRep1, state) == 0) {
+                tmp = rep1;
+            } else {
+                if (rc.bit(isRep2, state) == 0) {
+                    tmp = rep2;
+                } else {
+                    tmp = rep3;
                     rep3 = rep2;
                 }
                 rep2 = rep1;
             }
             rep1 = rep0;
-            rep0 = distance;
+            rep0 = tmp;
         }
-        state = state < LITERAL_STATES ? 8 : 11;
-        return repLengths.decode(rangeDecoder, posState);
+        stateLongRep();
+        return repLengths.decode(rc, posState);
+    }
+
+    private boolean endMarker(int posState) {
+        return rc.bit(isMatch[state], posState) != 0
+            && rc.bit(isRep, state) == 0
+            && match(posState) >= 0
+            && rep0 == -1;
+    }
+
+    private void stateLiteral() {
+        if (state <= STATE_SHORTREP_LIT_LIT) {
+            state = STATE_LIT_LIT;
+        } else if (state <= STATE_LIT_SHORTREP) {
+            state -= 3;
+        } else {
+            state -= 6;
+        }
+    }
+
+    private void stateMatch() {
+        state = state < LIT_STATES ? STATE_LIT_MATCH : STATE_NONLIT_MATCH;
+    }
+
+    private void stateLongRep() {
+        state = state < LIT_STATES ? STATE_LIT_LONGREP : STATE_NONLIT_REP;
+    }
+
+    private void stateShortRep() {
+        state = state < LIT_STATES ? STATE_LIT_SHORTREP : STATE_NONLIT_REP;
+    }
+
+    private boolean stateIsLiteral() {
+        return state < LIT_STATES;
     }
 }
