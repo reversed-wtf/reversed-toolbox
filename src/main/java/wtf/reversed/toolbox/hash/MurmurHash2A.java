@@ -1,23 +1,25 @@
 package wtf.reversed.toolbox.hash;
 
-import wtf.reversed.toolbox.collect.*;
+import wtf.reversed.toolbox.internal.*;
+import wtf.reversed.toolbox.util.*;
 
 import static wtf.reversed.toolbox.hash.MurmurShared.*;
 
 record MurmurHash2A(int seed) implements HashFunction {
     @Override
-    public HashCode hash(Bytes input) {
-        int length = input.length();
-        int offset = 0;
+    public HashCode hash(byte[] array, int offset, int length) {
+        Check.fromIndexSize(offset, length, array.length);
+        int pos = offset;
+        int end = offset + length;
 
         int h = seed;
 
-        while (offset <= length - 4) {
-            h = mmix(h, input.getInt(offset));
-            offset += 4;
+        while (pos <= end - 4) {
+            h = mmix(h, ByteArrays.getIntLE(array, pos));
+            pos += 4;
         }
 
-        h = mmix(h, readRemainingInt(input, offset));
+        h = mmix(h, readRemainingInt(array, pos, end));
         h = mmix(h, length);
 
         h ^= h >>> 13;

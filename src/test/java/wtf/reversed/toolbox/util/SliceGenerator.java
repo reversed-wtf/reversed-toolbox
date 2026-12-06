@@ -1,6 +1,7 @@
 package wtf.reversed.toolbox.util;
 
 import com.squareup.javapoet.*;
+import wtf.reversed.toolbox.internal.*;
 import wtf.reversed.toolbox.io.*;
 
 import javax.annotation.processing.*;
@@ -16,6 +17,7 @@ final class SliceGenerator {
     private static final String PACKAGE_NAME = "wtf.reversed.toolbox.collect";
     private static final ClassName PARENT_CLASS = ClassName.get(PACKAGE_NAME, "Slice");
     private static final ClassName CHECK_CLASS = ClassName.get("wtf.reversed.toolbox.util", "Check");
+    private static final ClassName BYTEARRAYS_CLASS = ClassName.get("wtf.reversed.toolbox.internal", "ByteArrays");
 
     private final SliceType type;
     private final ClassName thisType;
@@ -58,6 +60,7 @@ final class SliceGenerator {
             .initializer("new $T(EMPTY_ARRAY, 0, 0)", thisType)
             .build());
 
+        if (type.isByte()) builder.addStaticBlock(generateStaticInitializer());
         builder.addMethod(generateConstructor());
         builder.addMethod(generateEmpty());
         builder.addMethod(generateWrapCopyOfArray1(thisType));
@@ -125,6 +128,26 @@ final class SliceGenerator {
     }
 
     // region Constructors and factories
+
+    private CodeBlock generateStaticInitializer() {
+        var accessor = TypeSpec.anonymousClassBuilder("")
+            .addSuperinterface(SliceAccess.Accessor.class)
+            .addMethod(override("array")
+                .addParameter(thisType, "bytes")
+                .returns(byte[].class)
+                .addStatement("return bytes.array")
+                .build())
+            .addMethod(override("offset")
+                .addParameter(thisType, "bytes")
+                .returns(int.class)
+                .addStatement("return bytes.offset")
+                .build())
+            .build();
+
+        return CodeBlock.builder()
+            .addStatement("$T.set($L)", SliceAccess.class, accessor)
+            .build();
+    }
 
     private MethodSpec generateConstructor() {
         var builder = MethodSpec.constructorBuilder()
@@ -236,7 +259,8 @@ final class SliceGenerator {
             .addParameter(int.class, "offset")
             .returns(valueType.primitiveType())
             .addStatement("$T.fromIndexSize(offset, $T.BYTES, length)", CHECK_CLASS, valueType.boxedType())
-            .addStatement("return ($T) $L.get(array, this.offset + offset)", valueType.primitiveType(), valueType.varHandleName(ByteOrder.LITTLE_ENDIAN))
+            .addStatement("return $T.$L(array, this.offset + offset)",
+                BYTEARRAYS_CLASS, valueType.baGetMethodName(ByteOrder.LITTLE_ENDIAN))
             .build();
     }
 
@@ -272,8 +296,8 @@ final class SliceGenerator {
         if (type.isByte()) {
             builder.addStatement("return array[offset + index]");
         } else {
-            builder.addStatement("return ($T) $L.get(array, offset + $L)",
-                primitiveType, type.varHandleName(ByteOrder.LITTLE_ENDIAN), toByteOffsetUnchecked("index"));
+            builder.addStatement("return $T.$L(array, offset + $L)",
+                BYTEARRAYS_CLASS, type.baGetMethodName(ByteOrder.LITTLE_ENDIAN), toByteOffsetUnchecked("index"));
         }
         return builder.build();
     }
@@ -368,8 +392,8 @@ final class SliceGenerator {
         if (type.isByte()) {
             builder.addStatement("array[offset + index] = value");
         } else {
-            builder.addStatement("$L.set(array, offset + $L, value)",
-                type.varHandleName(ByteOrder.LITTLE_ENDIAN), toByteOffsetUnchecked("index"));
+            builder.addStatement("$T.$L(array, offset + $L, value)",
+                BYTEARRAYS_CLASS, type.baSetMethodName(ByteOrder.LITTLE_ENDIAN), toByteOffsetUnchecked("index"));
         }
         return builder
             .addStatement("return this")
@@ -591,7 +615,8 @@ final class SliceGenerator {
             .addParameter(valueType.primitiveType(), "value")
             .returns(mutableType)
             .addStatement("$T.fromIndexSize(offset, $T.BYTES, this.length)", CHECK_CLASS, valueType.boxedType())
-            .addStatement("$L.set(array, this.offset + offset, value)", valueType.varHandleName(ByteOrder.LITTLE_ENDIAN))
+            .addStatement("$T.$L(array, this.offset + offset, value)",
+                BYTEARRAYS_CLASS, valueType.baSetMethodName(ByteOrder.LITTLE_ENDIAN))
             .addStatement("return this")
             .build();
     }
@@ -680,8 +705,8 @@ final class SliceGenerator {
             builder.addStatement("reader.readBytes(new Bytes.Mutable(array, offset, length))")
                 .beginControlFlow("if (reader.order() == $T.BIG_ENDIAN)", ByteOrder.class);
             forEachElement(builder, CodeBlock.of(
-                "setInternal(i, ($T) $L.get(array, offset + $L));\n",
-                primitiveType, type.varHandleName(ByteOrder.BIG_ENDIAN), toByteOffsetUnchecked("i")));
+                "setInternal(i, $T.$L(array, offset + $L));\n",
+                BYTEARRAYS_CLASS, type.baGetMethodName(ByteOrder.BIG_ENDIAN), toByteOffsetUnchecked("i")));
             builder.endControlFlow();
         }
         return builder.addStatement("return this").build();

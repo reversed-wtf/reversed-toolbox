@@ -1,6 +1,6 @@
 package wtf.reversed.toolbox.hash;
 
-import wtf.reversed.toolbox.collect.*;
+import wtf.reversed.toolbox.internal.*;
 
 final class MurmurShared {
     static final int M = 0x5BD1_E995;
@@ -18,24 +18,22 @@ final class MurmurShared {
         return h;
     }
 
-    static int readRemainingInt(Bytes input, int offset) {
+    static int readRemainingInt(byte[] array, int start, int end) {
         int result = 0;
-        for (int i = offset; i < input.length(); i++) {
-            // Shift works because of implicit mask with 31
-            result |= input.getUnsigned(i) << (i * 8);
+        for (int pos = end - 1; pos >= start; pos--) {
+            result = result << 8 | Byte.toUnsignedInt(array[pos]);
         }
         return result;
     }
 
-    static long readRemainingLong(Bytes input, int offset) {
-        if (offset <= input.length() - 8) {
-            return input.getLong(offset);
+    static long readRemainingLong(byte[] array, int start, int end) {
+        if (start <= end - 8) {
+            return ByteArrays.getLongLE(array, start);
         }
 
         long result = 0;
-        for (int i = offset; i < input.length(); i++) {
-            // Shift works because of implicit mask with 63
-            result |= (long) input.getUnsigned(i) << (i * 8);
+        for (int pos = end - 1; pos >= start; pos--) {
+            result = result << 8 | Byte.toUnsignedLong(array[pos]);
         }
         return result;
     }

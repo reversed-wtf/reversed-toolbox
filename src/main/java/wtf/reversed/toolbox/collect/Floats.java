@@ -1,5 +1,6 @@
 package wtf.reversed.toolbox.collect;
 
+import wtf.reversed.toolbox.internal.*;
 import wtf.reversed.toolbox.io.*;
 import wtf.reversed.toolbox.util.*;
 
@@ -48,7 +49,7 @@ public sealed class Floats extends Slice implements Comparable<Floats> {
     }
 
     float getInternal(int index) {
-        return (float) VH_FLOAT_LE.get(array, offset + index * Float.BYTES);
+        return ByteArrays.getFloatLE(array, offset + index * Float.BYTES);
     }
 
     @Override
@@ -153,7 +154,7 @@ public sealed class Floats extends Slice implements Comparable<Floats> {
         }
 
         private Mutable setInternal(int index, float value) {
-            VH_FLOAT_LE.set(array, offset + index * Float.BYTES, value);
+            ByteArrays.setFloatLE(array, offset + index * Float.BYTES, value);
             return this;
         }
 
@@ -196,7 +197,7 @@ public sealed class Floats extends Slice implements Comparable<Floats> {
             reader.readBytes(new Bytes.Mutable(array, offset, length));
             if (reader.order() == ByteOrder.BIG_ENDIAN) {
                 for (int i = 0, len = length(); i < len; i++) {
-                    setInternal(i, (float) VH_FLOAT_BE.get(array, offset + i * Float.BYTES));
+                    setInternal(i, ByteArrays.getFloatBE(array, offset + i * Float.BYTES));
                 }
             }
             return this;

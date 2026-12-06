@@ -1,6 +1,5 @@
 package wtf.reversed.toolbox.hash;
 
-import wtf.reversed.toolbox.collect.*;
 import wtf.reversed.toolbox.util.*;
 
 /**
@@ -25,7 +24,7 @@ final class CRC implements HashFunction {
     private static long[] generateTable(int width, long poly, boolean refIn) {
         poly = refIn ? Long.reverse(poly) >>> (Long.SIZE - width) : poly << (Long.SIZE - width);
 
-        var table = new long[256];
+        long[] table = new long[256];
         for (int i = 0; i < table.length; i++) {
             table[i] = crc64(poly, refIn, i);
         }
@@ -47,23 +46,25 @@ final class CRC implements HashFunction {
     }
 
     @Override
-    public HashCode hash(Bytes src) {
-        long crc = finalize(update(src));
+    public HashCode hash(byte[] array, int offset, int length) {
+        Check.fromIndexSize(offset, length, array.length);
+
+        long crc = finalize(update(array, offset, length));
         return algorithm.width() <= 32
             ? HashCode.ofInt((int) crc)
             : HashCode.ofLong(crc);
     }
 
-    private long update(Bytes bytes) {
+    private long update(byte[] array, int offset, int length) {
         long crc = init;
         if (algorithm.refIn()) {
-            for (int i = 0; i < bytes.length(); i++) {
-                int table_index = ((int) (crc ^ bytes.getUnsigned(i)) & 0xFF);
+            for (int pos = offset, end = offset + length; pos < end; pos++) {
+                int table_index = ((int) (crc ^ Byte.toUnsignedInt(array[pos])) & 0xFF);
                 crc = table[table_index] ^ (crc >>> 8);
             }
         } else {
-            for (int i = 0; i < bytes.length(); i++) {
-                int table_index = ((int) ((crc >>> Long.SIZE - 8) ^ bytes.getUnsigned(i)) & 0xFF);
+            for (int pos = offset, end = offset + length; pos < end; pos++) {
+                int table_index = ((int) ((crc >>> Long.SIZE - 8) ^ Byte.toUnsignedInt(array[pos])) & 0xFF);
                 crc = table[table_index] ^ (crc << 8);
             }
         }

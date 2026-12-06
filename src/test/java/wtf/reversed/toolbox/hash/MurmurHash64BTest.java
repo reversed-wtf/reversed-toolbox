@@ -6,7 +6,12 @@ import wtf.reversed.toolbox.collect.*;
 
 import static org.assertj.core.api.Assertions.*;
 
-class MurmurHash64BTest {
+class MurmurHash64BTest extends HashFunctionTest {
+    @Override
+    HashFunction hashFunction() {
+        return HashFunction.murmur64B(0x9E3779B185EBCA8DL);
+    }
+
     @ParameterizedTest
     @CsvFileSource(resources = "MurmurHash64B.csv")
     void testMurmurHash64B(int length, String seedString, String expectedString) {

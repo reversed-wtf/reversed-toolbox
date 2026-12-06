@@ -1,6 +1,7 @@
 package wtf.reversed.toolbox.compress;
 
 import wtf.reversed.toolbox.collect.*;
+import wtf.reversed.toolbox.internal.*;
 
 import java.nio.file.*;
 
@@ -87,7 +88,29 @@ public interface Decompressor {
      * @param dst The destination buffer to write the uncompressed output into.
      * @throws DecompressorException If the input is malformed or the output size does not match {@code dst.length()}.
      */
-    void decompress(Bytes src, Bytes.Mutable dst);
+    default void decompress(Bytes src, Bytes.Mutable dst) {
+        SliceAccess.Accessor accessor = SliceAccess.get();
+        decompress(
+            accessor.array(src), accessor.offset(src), src.length(),
+            accessor.array(dst), accessor.offset(dst), dst.length()
+        );
+    }
+
+    /**
+     * Decompresses {@code src} into {@code dst}. The destination must be sized to the exact uncompressed length.
+     *
+     * @param src       The compressed input.
+     * @param srcOffset The offset into {@code src} to start reading from.
+     * @param srcLength The number of bytes to read from {@code src}.
+     * @param dst       The destination buffer to write the uncompressed output into.
+     * @param dstOffset The offset into {@code dst} to start writing to.
+     * @param dstLength The number of bytes to write to {@code dst}.
+     * @throws DecompressorException If the input is malformed or the output size does not match {@code dstLength}.
+     */
+    void decompress(
+        byte[] src, int srcOffset, int srcLength,
+        byte[] dst, int dstOffset, int dstLength
+    );
 
     /**
      * Decompresses {@code src} into a freshly allocated buffer of the given uncompressed size.
@@ -98,7 +121,7 @@ public interface Decompressor {
      * @throws DecompressorException If the input is malformed or its uncompressed size does not equal {@code size}.
      */
     default Bytes decompress(Bytes src, int size) {
-        var dst = Bytes.allocate(size);
+        Bytes.Mutable dst = Bytes.allocate(size);
         decompress(src, dst);
         return dst;
     }

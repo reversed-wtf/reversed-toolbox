@@ -1,6 +1,6 @@
 package wtf.reversed.toolbox.hash;
 
-import wtf.reversed.toolbox.collect.*;
+import wtf.reversed.toolbox.util.*;
 
 final class FNV1_32 implements HashFunction {
     static final FNV1_32 INSTANCE = new FNV1_32();
@@ -12,11 +12,13 @@ final class FNV1_32 implements HashFunction {
     }
 
     @Override
-    public HashCode hash(Bytes input) {
+    public HashCode hash(byte[] array, int offset, int length) {
+        Check.fromIndexSize(offset, length, array.length);
+
         int hash = FNV_BASIS;
-        for (int i = 0, len = input.length(); i < len; i++) {
+        for (int pos = offset, end = offset + length; pos < end; pos++) {
             hash *= FNV_PRIME;
-            hash ^= input.getUnsigned(i);
+            hash ^= Byte.toUnsignedInt(array[pos]);
         }
         return HashCode.ofInt(hash);
     }

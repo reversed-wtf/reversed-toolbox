@@ -10,8 +10,13 @@ import static org.assertj.core.api.Assertions.*;
 /**
  * Modified from <a href="https://github.com/google/guava/blob/master/guava-tests/test/com/google/common/hash/FarmHashFingerprint64Test.java">Guava</a>
  */
-class FarmHashFingerprint64Test {
+class FarmHashFingerprint64Test extends HashFunctionTest {
     private static final HashFunction HASH_FUNCTION = HashFunction.farmHashFingerprint64();
+
+    @Override
+    HashFunction hashFunction() {
+        return HASH_FUNCTION;
+    }
 
     @Test
     void testSimple() {

@@ -1,6 +1,7 @@
 package wtf.reversed.toolbox.hash;
 
-import wtf.reversed.toolbox.collect.*;
+import wtf.reversed.toolbox.internal.*;
+import wtf.reversed.toolbox.util.*;
 
 final class FarmHashFingerprint64 implements HashFunction {
     static final FarmHashFingerprint64 INSTANCE = new FarmHashFingerprint64();
@@ -15,22 +16,24 @@ final class FarmHashFingerprint64 implements HashFunction {
     }
 
     @Override
-    public HashCode hash(Bytes src) {
-        return HashCode.ofLong(fingerprint(src));
+    public HashCode hash(byte[] array, int offset, int length) {
+        Check.fromIndexSize(offset, length, array.length);
+        return HashCode.ofLong(fingerprint(array, offset, length));
     }
 
-    private static long fingerprint(Bytes s) {
-        int length = s.length();
+    private static long fingerprint(byte[] array, int offset, int length) {
+        int end = offset + length;
+
         if (length <= 32) {
             if (length <= 16) {
-                return hashLength0to16(s);
+                return hashLength0to16(array, offset, length, end);
             } else {
-                return hashLength17to32(s);
+                return hashLength17to32(array, offset, length, end);
             }
         } else if (length <= 64) {
-            return hashLength33to64(s);
+            return hashLength33to64(array, offset, length, end);
         } else {
-            return hashLength65Plus(s);
+            return hashLength65Plus(array, offset, length, end);
         }
     }
 
@@ -47,19 +50,19 @@ final class FarmHashFingerprint64 implements HashFunction {
         return b;
     }
 
-    private static long weakHashLength32WithSeedsLo(Bytes s, int offset, long a) {
-        long w = s.getLong(offset);
-        long x = s.getLong(offset + 8);
-        long y = s.getLong(offset + 16);
-        long z = s.getLong(offset + 24);
+    private static long weakHashLength32WithSeedsLo(byte[] array, int offset, long a) {
+        long w = ByteArrays.getLongLE(array, offset);
+        long x = ByteArrays.getLongLE(array, offset + 8);
+        long y = ByteArrays.getLongLE(array, offset + 16);
+        long z = ByteArrays.getLongLE(array, offset + 24);
         return a + w + x + y + z;
     }
 
-    private static long weakHashLength32WithSeedsHi(Bytes s, int offset, long a, long b) {
-        long w = s.getLong(offset);
-        long x = s.getLong(offset + 8);
-        long y = s.getLong(offset + 16);
-        long z = s.getLong(offset + 24);
+    private static long weakHashLength32WithSeedsHi(byte[] array, int offset, long a, long b) {
+        long w = ByteArrays.getLongLE(array, offset);
+        long x = ByteArrays.getLongLE(array, offset + 8);
+        long y = ByteArrays.getLongLE(array, offset + 16);
+        long z = ByteArrays.getLongLE(array, offset + 24);
 
         long aw = a + w;
         return Long.rotateRight(b + aw + z, 21)
@@ -67,26 +70,25 @@ final class FarmHashFingerprint64 implements HashFunction {
             + aw;
     }
 
-    private static long hashLength0to16(Bytes s) {
-        int length = s.length();
+    private static long hashLength0to16(byte[] array, int offset, int length, int end) {
         if (length >= 8) {
             long mul = K2 + length * 2L;
-            long a = s.getLong(0) + K2;
-            long b = s.getLong(s.length() - 8);
+            long a = ByteArrays.getLongLE(array, offset) + K2;
+            long b = ByteArrays.getLongLE(array, end - 8);
             long c = Long.rotateRight(b, 37) * mul + a;
             long d = (Long.rotateRight(a, 25) + b) * mul;
             return hashLength16(c, d, mul);
         }
         if (length >= 4) {
             long mul = K2 + length * 2L;
-            long a = s.getUnsignedInt(0);
-            long b = s.getUnsignedInt(s.length() - 4);
+            long a = Integer.toUnsignedLong(ByteArrays.getIntLE(array, offset));
+            long b = Integer.toUnsignedLong(ByteArrays.getIntLE(array, end - 4));
             return hashLength16(length + (a << 3), b, mul);
         }
         if (length > 0) {
-            int a = s.getUnsigned(0);
-            int b = s.getUnsigned(length >>> 1);
-            int c = s.getUnsigned(length - 1);
+            int a = Byte.toUnsignedInt(array[offset]);
+            int b = Byte.toUnsignedInt(array[offset + (length >>> 1)]);
+            int c = Byte.toUnsignedInt(array[end - 1]);
 
             int y = a + (b << 8);
             int z = length + (c << 2);
@@ -95,81 +97,77 @@ final class FarmHashFingerprint64 implements HashFunction {
         return K2;
     }
 
-    private static long hashLength17to32(Bytes s) {
-        int length = s.length();
+    private static long hashLength17to32(byte[] array, int offset, int length, int end) {
         long mul = K2 + length * 2L;
-        long a = s.getLong(0) * K1;
-        long b = s.getLong(8);
-        long c = s.getLong(length - 8) * mul;
-        long d = s.getLong(length - 16) * K2;
+        long a = ByteArrays.getLongLE(array, offset) * K1;
+        long b = ByteArrays.getLongLE(array, offset + 8);
+        long c = ByteArrays.getLongLE(array, end - 8) * mul;
+        long d = ByteArrays.getLongLE(array, end - 16) * K2;
 
         return hashLength16(Long.rotateRight(a + b, 43) + Long.rotateRight(c, 30) + d, a + Long.rotateRight(b + K2, 18) + c, mul);
     }
 
-    private static long hashLength33to64(Bytes s) {
-        int length = s.length();
+    private static long hashLength33to64(byte[] array, int offset, int length, int end) {
         long mul = K2 + length * 2L;
-        long a = s.getLong(0) * K2;
-        long b = s.getLong(8);
-        long c = s.getLong(length - 8) * mul;
-        long d = s.getLong(length - 16) * K2;
+        long a = ByteArrays.getLongLE(array, offset) * K2;
+        long b = ByteArrays.getLongLE(array, offset + 8);
+        long c = ByteArrays.getLongLE(array, end - 8) * mul;
+        long d = ByteArrays.getLongLE(array, end - 16) * K2;
         long y = Long.rotateRight(a + b, 43) + Long.rotateRight(c, 30) + d;
         long z = hashLength16(y, a + Long.rotateRight(b + K2, 18) + c, mul);
-        long e = s.getLong(16) * mul;
-        long f = s.getLong(24);
-        long g = (y + s.getLong(length - 32)) * mul;
-        long h = (z + s.getLong(length - 24)) * mul;
+        long e = ByteArrays.getLongLE(array, offset + 16) * mul;
+        long f = ByteArrays.getLongLE(array, offset + 24);
+        long g = (y + ByteArrays.getLongLE(array, end - 32)) * mul;
+        long h = (z + ByteArrays.getLongLE(array, end - 24)) * mul;
 
         return hashLength16(Long.rotateRight(e + f, 43) + Long.rotateRight(g, 30) + h, e + Long.rotateRight(f + a, 18) + g, mul);
     }
 
-    private static long hashLength65Plus(Bytes s) {
+    private static long hashLength65Plus(byte[] array, int offset, int length, int end) {
         // For strings over 64 bytes we loop.  Internal state consists of
         // 56 bytes: v, w, x, y, and z.
-        int length = s.length();
-
         long x = SEED;
         @SuppressWarnings("NumericOverflow")
         long y = SEED * K1 + 113;
         long z = shiftMix(y * K2 + 113) * K2;
         long vLo = 0, vHi = 0;
         long wLo = 0, wHi = 0;
-        x = x * K2 + s.getLong(0);
+        int pos = offset;
+        x = x * K2 + ByteArrays.getLongLE(array, pos);
 
-        int offset = 0;
         do {
-            x = Long.rotateRight(x + y + vLo + s.getLong(offset + 8), 37) * K1;
-            y = Long.rotateRight(y + vHi + s.getLong(offset + 48), 42) * K1;
+            x = Long.rotateRight(x + y + vLo + ByteArrays.getLongLE(array, pos + 8), 37) * K1;
+            y = Long.rotateRight(y + vHi + ByteArrays.getLongLE(array, pos + 48), 42) * K1;
             x ^= wHi;
-            y += vLo + s.getLong(offset + 40);
+            y += vLo + ByteArrays.getLongLE(array, pos + 40);
             z = Long.rotateRight(z + wLo, 33) * K1;
-            long t = s.getLong(offset + 16);
-            vLo = weakHashLength32WithSeedsLo(s, offset, vHi * K1);
-            vHi = weakHashLength32WithSeedsHi(s, offset, vHi * K1, x + wLo);
-            wLo = weakHashLength32WithSeedsLo(s, offset + 32, z + wHi);
-            wHi = weakHashLength32WithSeedsHi(s, offset + 32, z + wHi, y + t);
+            long t = ByteArrays.getLongLE(array, pos + 16);
+            vLo = weakHashLength32WithSeedsLo(array, pos, vHi * K1);
+            vHi = weakHashLength32WithSeedsHi(array, pos, vHi * K1, x + wLo);
+            wLo = weakHashLength32WithSeedsLo(array, pos + 32, z + wHi);
+            wHi = weakHashLength32WithSeedsHi(array, pos + 32, z + wHi, y + t);
             t = x;
             x = z;
             z = t;
-            offset += 64;
-        } while (offset + 64 < length);
+            pos += 64;
+        } while (pos < end - 64);
 
         long mul = K1 + ((z & 0xff) << 1);
-        // Make offset point to the last 64 bytes of input.
-        offset = s.length() - 64;
+        // Make pos point to the last 64 bytes of input.
+        pos = end - 64;
         wLo += ((length - 1) & 63);
         vLo += wLo;
         wLo += vLo;
-        x = Long.rotateRight(x + y + vLo + s.getLong(offset + 8), 37) * mul;
-        y = Long.rotateRight(y + vHi + s.getLong(offset + 48), 42) * mul;
+        x = Long.rotateRight(x + y + vLo + ByteArrays.getLongLE(array, pos + 8), 37) * mul;
+        y = Long.rotateRight(y + vHi + ByteArrays.getLongLE(array, pos + 48), 42) * mul;
         x ^= wHi * 9;
-        y += vLo * 9 + s.getLong(offset + 40);
+        y += vLo * 9 + ByteArrays.getLongLE(array, pos + 40);
         z = Long.rotateRight(z + wLo, 33) * mul;
-        long t = s.getLong(offset + 16);
-        vLo = weakHashLength32WithSeedsLo(s, offset, vHi * mul);
-        vHi = weakHashLength32WithSeedsHi(s, offset, vHi * mul, x + wLo);
-        wLo = weakHashLength32WithSeedsLo(s, offset + 32, z + wHi);
-        wHi = weakHashLength32WithSeedsHi(s, offset + 32, z + wHi, y + t);
+        long t = ByteArrays.getLongLE(array, pos + 16);
+        vLo = weakHashLength32WithSeedsLo(array, pos, vHi * mul);
+        vHi = weakHashLength32WithSeedsHi(array, pos, vHi * mul, x + wLo);
+        wLo = weakHashLength32WithSeedsLo(array, pos + 32, z + wHi);
+        wHi = weakHashLength32WithSeedsHi(array, pos + 32, z + wHi, y + t);
         return hashLength16(hashLength16(vLo, wLo, mul) + shiftMix(y) * K0 + x, hashLength16(vHi, wHi, mul) + z, mul);
     }
 }
