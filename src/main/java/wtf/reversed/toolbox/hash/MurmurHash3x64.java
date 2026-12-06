@@ -13,8 +13,8 @@ record MurmurHash3x64(int seed) implements HashFunction {
     @Override
     public HashCode hash(byte[] array, int offset, int length) {
         Check.fromIndexSize(offset, length, array.length);
-        var pos = offset;
-        var end = offset + length;
+        int pos = offset;
+        int end = offset + length;
 
         long h1 = Integer.toUnsignedLong(seed);
         long h2 = h1;

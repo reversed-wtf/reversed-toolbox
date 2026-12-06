@@ -24,7 +24,7 @@ final class CRC implements HashFunction {
     private static long[] generateTable(int width, long poly, boolean refIn) {
         poly = refIn ? Long.reverse(poly) >>> (Long.SIZE - width) : poly << (Long.SIZE - width);
 
-        var table = new long[256];
+        long[] table = new long[256];
         for (int i = 0; i < table.length; i++) {
             table[i] = crc64(poly, refIn, i);
         }

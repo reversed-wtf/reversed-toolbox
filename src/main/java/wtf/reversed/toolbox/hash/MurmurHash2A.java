@@ -9,8 +9,8 @@ record MurmurHash2A(int seed) implements HashFunction {
     @Override
     public HashCode hash(byte[] array, int offset, int length) {
         Check.fromIndexSize(offset, length, array.length);
-        var pos = offset;
-        var end = offset + length;
+        int pos = offset;
+        int end = offset + length;
 
         int h = seed;
 

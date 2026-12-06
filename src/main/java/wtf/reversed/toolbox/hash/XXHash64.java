@@ -13,8 +13,8 @@ record XXHash64(long seed) implements HashFunction {
     @Override
     public HashCode hash(byte[] array, int offset, int length) {
         Check.fromIndexSize(offset, length, array.length);
-        var pos = offset;
-        var end = offset + length;
+        int pos = offset;
+        int end = offset + length;
 
         long acc;
         int limit = end - 32;

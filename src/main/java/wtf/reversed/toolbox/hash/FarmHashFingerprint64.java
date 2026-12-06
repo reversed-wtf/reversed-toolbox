@@ -132,7 +132,7 @@ final class FarmHashFingerprint64 implements HashFunction {
         long z = shiftMix(y * K2 + 113) * K2;
         long vLo = 0, vHi = 0;
         long wLo = 0, wHi = 0;
-        var pos = offset;
+        int pos = offset;
         x = x * K2 + ByteArrays.getLongLE(array, pos);
 
         do {

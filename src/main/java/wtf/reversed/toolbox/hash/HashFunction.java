@@ -112,7 +112,7 @@ public interface HashFunction {
      * @return the resulting hash code
      */
     default HashCode hash(Bytes input) {
-        var accessor = SliceAccess.get();
+        SliceAccess.Accessor accessor = SliceAccess.get();
         return hash(accessor.array(input), accessor.offset(input), input.length());
     }
 
