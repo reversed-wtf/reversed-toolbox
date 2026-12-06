@@ -3,40 +3,48 @@ package wtf.reversed.toolbox.compress.lzma;
 public final class DistanceDecoder {
     private static final int MATCH_LEN_MIN = 2;
 
-    private static final int SLOT_BITS = 6;
-    private static final int SLOT_TREES = 4;
+    private static final int DIST_STATES = 4;
+    private static final int DIST_SLOT_BITS = 6;
+    private static final int DIST_SLOTS = 1 << DIST_SLOT_BITS;
 
-    private static final int FIRST_EXTRA_BITS_SLOT = 4;
-    private static final int FIRST_DIRECT_SLOT = 14;
-    private static final int FULLY_MODELED_DISTANCES = 1 << (FIRST_DIRECT_SLOT / 2);
+    private static final int DIST_MODEL_START = 4;
+    private static final int DIST_MODEL_END = 14;
+    private static final int FULL_DISTANCES_BITS = DIST_MODEL_END / 2;
+    private static final int FULL_DISTANCES = 1 << FULL_DISTANCES_BITS;
+
     private static final int ALIGN_BITS = 4;
+    private static final int ALIGN_SIZE = 1 << ALIGN_BITS;
 
-    private final short[] slotTrees = new short[SLOT_TREES << SLOT_BITS];
-    private final short[] extraBitTrees = new short[FULLY_MODELED_DISTANCES - FIRST_DIRECT_SLOT];
-    private final short[] alignTree = new short[1 << ALIGN_BITS];
+    private final short[][] distSlot = new short[DIST_STATES][DIST_SLOTS];
+    private final short[] distSpecial = new short[FULL_DISTANCES - DIST_MODEL_END];
+    private final short[] distAlign = new short[ALIGN_SIZE];
 
     public DistanceDecoder() {
-        RangeDecoder.initProbs(slotTrees);
-        RangeDecoder.initProbs(extraBitTrees);
-        RangeDecoder.initProbs(alignTree);
+        RangeDecoder.initProbs(distSlot);
+        RangeDecoder.initProbs(distSpecial);
+        RangeDecoder.initProbs(distAlign);
     }
 
-    int decode(RangeDecoder rangeDecoder, int length) {
-        int slot = rangeDecoder.bitTree(slotTrees, slotTreeIndex(length) << SLOT_BITS, 1 << SLOT_BITS) - (1 << SLOT_BITS);
-        if (slot < FIRST_EXTRA_BITS_SLOT) {
+    int decode(RangeDecoder rc, int length) {
+        short[] probs = distSlot[getDistState(length)];
+        int slot = rc.bitTree(probs, DIST_SLOTS) - DIST_SLOTS;
+        if (slot < DIST_MODEL_START) {
             return slot;
         }
 
-        int extraBits = (slot >> 1) - 1;
-        int base = (2 | (slot & 1)) << extraBits;
-        if (slot < FIRST_DIRECT_SLOT) {
-            return base + rangeDecoder.bitTreeReverse(extraBitTrees, base - slot - 1, extraBits);
+        int limit = (slot >>> 1) - 1;
+        int rep0 = 2 + (slot & 1);
+        if (slot < DIST_MODEL_END) {
+            rep0 <<= limit;
+            return rep0 + rc.bitTreeReverse(distSpecial, rep0 - slot - 1, limit);
         }
-        int direct = rangeDecoder.direct(extraBits - ALIGN_BITS) << ALIGN_BITS;
-        return base + direct + rangeDecoder.bitTreeReverse(alignTree, 0, ALIGN_BITS);
+        rep0 = (rep0 << (limit - ALIGN_BITS)) + rc.direct(limit - ALIGN_BITS);
+        return (rep0 << ALIGN_BITS) + rc.bitTreeReverse(distAlign, 0, ALIGN_BITS);
     }
 
-    private int slotTreeIndex(int length) {
-        return length < SLOT_TREES + MATCH_LEN_MIN ? length - MATCH_LEN_MIN : SLOT_TREES - 1;
+    private int getDistState(int len) {
+        return len < DIST_STATES + MATCH_LEN_MIN
+            ? len - MATCH_LEN_MIN
+            : DIST_STATES - 1;
     }
 }
