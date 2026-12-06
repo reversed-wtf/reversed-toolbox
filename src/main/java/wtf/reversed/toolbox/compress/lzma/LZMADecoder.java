@@ -100,10 +100,9 @@ public final class LZMADecoder {
     }
 
     private void decodeLiteral(byte[] dst, int dstOff, int dstEnd, int pos) {
-        byte prevByte = pos == dstOff ? 0 : dst[pos - 1];
-        byte value = state < LITERAL_STATES
-            ? literals.decode(rangeDecoder, pos - dstOff, prevByte)
-            : literals.decodeMatched(rangeDecoder, pos - dstOff, prevByte, dst[pos - rep0 - 1]);
+        int prevByte = pos == dstOff ? 0 : Byte.toUnsignedInt(dst[pos - 1]);
+        int matchByte = state < LITERAL_STATES ? -1 : Byte.toUnsignedInt(dst[pos - rep0 - 1]);
+        byte value = literals.decode(rangeDecoder, pos - dstOff, prevByte, matchByte);
         if (pos >= dstEnd) {
             throw new DecompressorException("Literal exceeds destination buffer: pos=" + pos + ", dstEnd=" + dstEnd);
         }

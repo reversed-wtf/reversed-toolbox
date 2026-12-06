@@ -1,52 +1,50 @@
 package wtf.reversed.toolbox.compress.lzma;
 
 public final class LiteralDecoder {
-    private static final int CONTEXT_SIZE = 0x300;
+    private static final int LITERAL_CODER_SIZE = 0x300;
 
-    private final short[] probs;
+    private final short[][] literal;
     private final int lc;
-    private final int posMask;
+    private final int lpMask;
 
     public LiteralDecoder(int lc, int lp) {
         this.lc = lc;
-        this.posMask = (1 << lp) - 1;
-        this.probs = new short[CONTEXT_SIZE << (lc + lp)];
-        RangeDecoder.initProbs(probs);
+        this.lpMask = (1 << lp) - 1;
+        this.literal = new short[1 << (lc + lp)][LITERAL_CODER_SIZE];
+        RangeDecoder.initProbs(literal);
     }
 
-    byte decode(RangeDecoder rangeDecoder, int pos, byte prevByte) {
-        int offset = contextOffset(pos, prevByte);
+    byte decode(RangeDecoder rc, int pos, int prevByte, int matchByte) {
+        short[] probs = literalProbs(pos, prevByte);
 
-        int symbol = 1;
-        while (symbol < 0x100) {
-            symbol = (symbol << 1) | rangeDecoder.bit(probs, offset + symbol);
+        int symbol;
+        if (matchByte < 0) {
+            symbol = rc.bitTree(probs, 0x100);
+        } else {
+            symbol = 1;
+            matchByte <<= 1;
+            int offset = 0x100;
+
+            do {
+                int matchBit = matchByte & offset;
+                matchByte <<= 1;
+                int i = offset + matchBit + symbol;
+
+                if (rc.bit(probs, i) != 0) {
+                    symbol = (symbol << 1) + 1;
+                    offset &= matchBit;
+                } else {
+                    symbol <<= 1;
+                    offset &= ~matchBit;
+                }
+            } while (symbol < 0x100);
         }
         return (byte) symbol;
     }
 
-    byte decodeMatched(RangeDecoder rangeDecoder, int pos, byte prevByte, byte matchByte) {
-        int offset = contextOffset(pos, prevByte);
-        int match = Byte.toUnsignedInt(matchByte);
-
-        int symbol = 1;
-        while (symbol < 0x100) {
-            match <<= 1;
-            int matchBit = (match >>> 8) & 1;
-            int bit = rangeDecoder.bit(probs, offset + ((1 + matchBit) << 8) + symbol);
-            symbol = (symbol << 1) | bit;
-            if (bit != matchBit) {
-                break;
-            }
-        }
-
-        while (symbol < 0x100) {
-            symbol = (symbol << 1) | rangeDecoder.bit(probs, offset + symbol);
-        }
-
-        return (byte) symbol;
-    }
-
-    private int contextOffset(int pos, byte prevByte) {
-        return CONTEXT_SIZE * (((pos & posMask) << lc) + (Byte.toUnsignedInt(prevByte) >>> (8 - lc)));
+    private short[] literalProbs(int pos, int prevByte) {
+        int low = prevByte >>> (8 - lc);
+        int high = (pos & lpMask) << lc;
+        return literal[low + high];
     }
 }
