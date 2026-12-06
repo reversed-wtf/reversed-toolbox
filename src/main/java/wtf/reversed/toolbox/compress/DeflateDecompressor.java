@@ -1,5 +1,7 @@
 package wtf.reversed.toolbox.compress;
 
+import wtf.reversed.toolbox.compress.internal.*;
+
 import java.util.zip.*;
 
 final class DeflateDecompressor implements Decompressor {
@@ -14,7 +16,7 @@ final class DeflateDecompressor implements Decompressor {
         byte[] src, int srcOffset, int srcLength,
         byte[] dst, int dstOffset, int dstLength
     ) {
-        DecompressorUtils.validate(src, srcOffset, srcLength, dst, dstOffset, dstLength);
+        Preconditions.checkSlices(src, srcOffset, srcLength, dst, dstOffset, dstLength);
 
         try (Inflater inflater = new Inflater(nowrap)) {
             inflater.setInput(src, srcOffset, srcLength);

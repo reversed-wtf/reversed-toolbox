@@ -1,12 +1,12 @@
-package wtf.reversed.toolbox.compress;
+package wtf.reversed.toolbox.compress.internal;
 
 import wtf.reversed.toolbox.util.*;
 
-final class DecompressorUtils {
-    private DecompressorUtils() {
+public final class Preconditions {
+    private Preconditions() {
     }
 
-    static void validate(
+    public static void checkSlices(
         byte[] src, int srcOffset, int srcLength,
         byte[] dst, int dstOffset, int dstLength
     ) {

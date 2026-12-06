@@ -134,6 +134,7 @@ public interface HashFunction {
      * @return the resulting hash code
      */
     default HashCode hash(CharSequence input, Charset charset) {
-        return hash(Bytes.wrap(input.toString().getBytes(charset)));
+        byte[] array = input.toString().getBytes(charset);
+        return hash(array, 0, array.length);
     }
 }

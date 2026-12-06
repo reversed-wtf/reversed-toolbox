@@ -1,11 +1,9 @@
 package wtf.reversed.toolbox.compress;
 
 import net.jpountz.lz4.*;
-import wtf.reversed.toolbox.collect.*;
+import wtf.reversed.toolbox.compress.internal.*;
 
-import java.nio.*;
-
-public final class LZ4BlockCompressor implements Compressor {
+final class LZ4BlockCompressor implements Compressor {
     static final LZ4BlockCompressor INSTANCE = new LZ4BlockCompressor();
 
     private final LZ4Compressor compressor = LZ4Factory.fastestInstance().fastCompressor();
@@ -14,15 +12,18 @@ public final class LZ4BlockCompressor implements Compressor {
     }
 
     @Override
-    public int compress(Bytes src, Bytes.Mutable dst) {
-        ByteBuffer srcBuf = src.asBuffer();
-        ByteBuffer dstBuf = dst.asMutableBuffer();
+    public int compress(
+        byte[] src, int srcOffset, int srcLength,
+        byte[] dst, int dstOffset, int dstLength
+    ) {
+        Preconditions.checkSlices(src, srcOffset, srcLength, dst, dstOffset, dstLength);
+
         try {
-            compressor.compress(srcBuf, dstBuf);
+            return compressor.compress(src, srcOffset, srcLength, dst, dstOffset, dstLength);
         } catch (LZ4Exception e) {
-            throw new CompressorException("dst buffer is too small");
+            throw new CompressorException(
+                "Destination too small: " + dstLength + " bytes, need up to " + maxCompressedLength(srcLength), e);
         }
-        return dstBuf.position();
     }
 
     @Override

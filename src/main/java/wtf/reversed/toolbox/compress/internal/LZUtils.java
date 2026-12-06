@@ -9,7 +9,7 @@ public final class LZUtils {
     private LZUtils() {
     }
 
-    public static int getUnsigned(byte[] src, int srcPos, int srcEnd) throws DecompressorException {
+    public static int getUnsigned(byte[] src, int srcPos, int srcEnd) {
         if (srcPos >= srcEnd) {
             throw new DecompressorException("Unexpected end of input at " + srcPos);
         }

@@ -1,5 +1,6 @@
 package wtf.reversed.toolbox.compress;
 
+import wtf.reversed.toolbox.compress.internal.*;
 import wtf.reversed.toolbox.compress.oodle.*;
 
 import java.lang.foreign.*;
@@ -22,7 +23,7 @@ final class OodleDecompressor implements Decompressor {
         byte[] src, int srcOffset, int srcLength,
         byte[] dst, int dstOffset, int dstLength
     ) {
-        DecompressorUtils.validate(src, srcOffset, srcLength, dst, dstOffset, dstLength);
+        Preconditions.checkSlices(src, srcOffset, srcLength, dst, dstOffset, dstLength);
 
         MemorySegment srcSegment = MemorySegment.ofArray(src).asSlice(srcOffset, srcLength);
         MemorySegment dstSegment = MemorySegment.ofArray(dst).asSlice(dstOffset, dstLength);

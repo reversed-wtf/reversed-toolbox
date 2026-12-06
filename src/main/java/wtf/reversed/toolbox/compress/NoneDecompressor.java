@@ -1,6 +1,7 @@
 package wtf.reversed.toolbox.compress;
 
 import wtf.reversed.toolbox.collect.*;
+import wtf.reversed.toolbox.compress.internal.*;
 
 final class NoneDecompressor implements Decompressor {
     static final NoneDecompressor INSTANCE = new NoneDecompressor();
@@ -13,7 +14,7 @@ final class NoneDecompressor implements Decompressor {
         byte[] src, int srcOffset, int srcLength,
         byte[] dst, int dstOffset, int dstLength
     ) {
-        DecompressorUtils.validate(src, srcOffset, srcLength, dst, dstOffset, dstLength);
+        Preconditions.checkSlices(src, srcOffset, srcLength, dst, dstOffset, dstLength);
 
         if (srcLength != dstLength) {
             throw new DecompressorException("srcLength (" + srcLength + ") and dstLength (" + dstLength + ") do not match");

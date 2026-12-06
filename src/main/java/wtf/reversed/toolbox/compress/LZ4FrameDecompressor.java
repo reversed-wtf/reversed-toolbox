@@ -16,7 +16,7 @@ final class LZ4FrameDecompressor implements Decompressor {
             byte[] src, int srcOffset, int srcLength,
             byte[] dst, int dstOffset, int dstLength
     ) {
-        DecompressorUtils.validate(src, srcOffset, srcLength, dst, dstOffset, dstLength);
+        Preconditions.checkSlices(src, srcOffset, srcLength, dst, dstOffset, dstLength);
         int srcEnd = srcOffset + srcLength;
         int dstEnd = dstOffset + dstLength;
         int srcPos = srcOffset;

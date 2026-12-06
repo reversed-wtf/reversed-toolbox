@@ -1,6 +1,7 @@
 package wtf.reversed.toolbox.compress;
 
 import org.tukaani.xz.*;
+import wtf.reversed.toolbox.compress.internal.*;
 
 import java.io.*;
 
@@ -17,7 +18,7 @@ final class LZMADecompressor implements Decompressor {
         byte[] src, int srcOffset, int srcLength,
         byte[] dst, int dstOffset, int dstLength
     ) {
-        DecompressorUtils.validate(src, srcOffset, srcLength, dst, dstOffset, dstLength);
+        Preconditions.checkSlices(src, srcOffset, srcLength, dst, dstOffset, dstLength);
 
         try (LZMAInputStream in = new LZMAInputStream(new ByteArrayInputStream(src, srcOffset, srcLength), MEMORY_LIMIT_KIB)) {
             int read = in.readNBytes(dst, dstOffset, dstLength);

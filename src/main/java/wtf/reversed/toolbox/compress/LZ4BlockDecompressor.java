@@ -13,7 +13,7 @@ final class LZ4BlockDecompressor implements Decompressor {
         byte[] src, int srcOffset, int srcLength,
         byte[] dst, int dstOffset, int dstLength
     ) {
-        DecompressorUtils.validate(src, srcOffset, srcLength, dst, dstOffset, dstLength);
+        Preconditions.checkSlices(src, srcOffset, srcLength, dst, dstOffset, dstLength);
         int written = decompress(src, srcOffset, srcLength, dst, dstOffset, dstLength, dstOffset);
         if (written != dstLength) {
             throw new DecompressorException("Expected " + dstLength + " bytes, got " + written);
