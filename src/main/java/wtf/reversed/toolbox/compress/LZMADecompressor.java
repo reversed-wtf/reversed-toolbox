@@ -16,12 +16,18 @@ final class LZMADecompressor implements Decompressor {
     ) {
         Preconditions.checkSlices(src, srcOffset, srcLength, dst, dstOffset, dstLength);
 
-        try {
-            LZMADecoder.decompress(src, srcOffset, srcLength, dst, dstOffset, dstLength);
-        } catch (DecompressorException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new DecompressorException("Failed to decompress LZMA data", e);
+        int srcPos = srcOffset;
+        int srcEnd = srcOffset + srcLength;
+
+        LZMAProperties properties = LZMAProperties.read(src, srcPos, srcEnd);
+        srcPos += LZMAProperties.BYTES;
+        long uncompressedSize = LZUtils.getLongLE(src, srcPos, srcEnd);
+        srcPos += 8;
+
+        if (uncompressedSize != -1 && uncompressedSize != dstLength) {
+            throw new DecompressorException("Size mismatch: header=" + uncompressedSize + ", destination=" + dstLength);
         }
+        new LZMADecoder(src, srcPos, srcEnd - srcPos, properties)
+            .decode(dst, dstOffset, dstLength, uncompressedSize == -1);
     }
 }

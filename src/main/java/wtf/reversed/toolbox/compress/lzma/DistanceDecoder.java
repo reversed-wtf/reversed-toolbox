@@ -1,8 +1,6 @@
 package wtf.reversed.toolbox.compress.lzma;
 
-public final class DistanceDecoder {
-    private static final int MATCH_LEN_MIN = 2;
-
+final class DistanceDecoder {
     private static final int DIST_STATES = 4;
     private static final int DIST_SLOT_BITS = 6;
     private static final int DIST_SLOTS = 1 << DIST_SLOT_BITS;
@@ -19,7 +17,7 @@ public final class DistanceDecoder {
     private final short[] distSpecial = new short[FULL_DISTANCES - DIST_MODEL_END];
     private final short[] distAlign = new short[ALIGN_SIZE];
 
-    public DistanceDecoder() {
+    DistanceDecoder() {
         RangeDecoder.initProbs(distSlot);
         RangeDecoder.initProbs(distSpecial);
         RangeDecoder.initProbs(distAlign);
@@ -43,8 +41,8 @@ public final class DistanceDecoder {
     }
 
     private int getDistState(int len) {
-        return len < DIST_STATES + MATCH_LEN_MIN
-            ? len - MATCH_LEN_MIN
+        return len < DIST_STATES + LZMADecoder.MATCH_LEN_MIN
+            ? len - LZMADecoder.MATCH_LEN_MIN
             : DIST_STATES - 1;
     }
 }

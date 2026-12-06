@@ -4,7 +4,8 @@ import wtf.reversed.toolbox.compress.*;
 import wtf.reversed.toolbox.compress.internal.*;
 
 public final class LZMADecoder {
-    private static final int POS_STATE_MAX = 1 << 4;
+    static final int MATCH_LEN_MIN = 2;
+    static final int POS_STATE_MAX = 1 << 4;
 
     private static final int STATE_LIT_LIT = 0;
     private static final int STATE_MATCH_LIT_LIT = 1;
@@ -22,12 +23,13 @@ public final class LZMADecoder {
     private static final int STATES = 12;
     private static final int LIT_STATES = 7;
 
-    private final LZMASettings settings;
     private final RangeDecoder rc;
+    private final LZMAProperties properties;
     private final LiteralDecoder literals;
     private final LengthDecoder lengths = new LengthDecoder();
     private final LengthDecoder repLengths = new LengthDecoder();
     private final DistanceDecoder distances = new DistanceDecoder();
+    private final int pbMask;
 
     private final short[][] isMatch = new short[STATES][POS_STATE_MAX];
     private final short[] isRep = new short[STATES];
@@ -36,15 +38,17 @@ public final class LZMADecoder {
     private final short[] isRep2 = new short[STATES];
     private final short[][] isRep0Long = new short[STATES][POS_STATE_MAX];
 
-    // Short history of recent packet types, only used as probability context;
-    // states 0..6 mean the previous packet was a literal
     private int state;
-    private int rep0, rep1, rep2, rep3;
+    private int rep0;
+    private int rep1;
+    private int rep2;
+    private int rep3;
 
-    private LZMADecoder(LZMASettings settings, RangeDecoder rc) {
-        this.settings = settings;
-        this.rc = rc;
-        this.literals = new LiteralDecoder(settings.lc(), settings.lp());
+    public LZMADecoder(byte[] array, int offset, int length, LZMAProperties properties) {
+        this.rc = new RangeDecoder(array, offset, length);
+        this.properties = properties;
+        this.literals = new LiteralDecoder(properties.lc(), properties.lp());
+        this.pbMask = (1 << properties.pb()) - 1;
 
         RangeDecoder.initProbs(isMatch);
         RangeDecoder.initProbs(isRep);
@@ -54,35 +58,13 @@ public final class LZMADecoder {
         RangeDecoder.initProbs(isRep0Long);
     }
 
-    public static void decompress(
-        byte[] src, int srcOffset, int srcLength,
-        byte[] dst, int dstOffset, int dstLength
-    ) {
-        int pos = srcOffset;
-        int end = srcOffset + srcLength;
-
-        var props = LZUtils.getUnsigned(src, pos++, end);
-        var dictionarySize = LZUtils.getIntLE(src, pos, end);
-        pos += 4;
-
-        var settings = LZMASettings.of(props, dictionarySize);
-        long uncompressedSize = LZUtils.getLongLE(src, pos, end);
-        pos += 8;
-
-        if (uncompressedSize != -1 && uncompressedSize != dstLength) {
-            throw new DecompressorException("Size mismatch: header=" + uncompressedSize + ", destination=" + dstLength);
-        }
-        new LZMADecoder(settings, new RangeDecoder(src, pos, end - pos))
-            .decode(dst, dstOffset, dstLength, uncompressedSize == -1);
-    }
-
-    private void decode(byte[] dst, int dstOff, int dstLen, boolean endMarkerRequired) {
+    public void decode(byte[] dst, int dstOff, int dstLen, boolean endMarkerRequired) {
         int dstPos = dstOff;
         int dstEnd = dstOff + dstLen;
 
         boolean endMarker = false;
         while (dstPos < dstEnd) {
-            int posState = (dstPos - dstOff) & settings.pbMask();
+            int posState = (dstPos - dstOff) & pbMask;
             if (rc.bit(isMatch[state], posState) == 0) {
                 literal(dst, dstOff, dstEnd, dstPos++);
                 continue;
@@ -98,17 +80,17 @@ public final class LZMADecoder {
             }
 
             // dict_repeat
-            if (Integer.compareUnsigned(rep0, settings.dictionarySize()) >= 0) {
-                throw new DecompressorException("Distance exceeds dictionary size: distance=" + (rep0 + 1) + ", dictionarySize=" + settings.dictionarySize());
+            if (Integer.compareUnsigned(rep0, properties.dictionarySize()) >= 0) {
+                throw new DecompressorException("Distance exceeds dictionary size: distance=" + (rep0 + 1) + ", dictionarySize=" + properties.dictionarySize());
             }
             LZUtils.copyReference(dst, dstOff, dstLen, dstPos, rep0 + 1, length);
             dstPos += length;
         }
 
-        // .lzma only, not in the kernel: the output is full, but an end marker must follow
+        // .lzma only: the output is full, but an end marker must follow
         // (unknown size) or may follow (known size, code != 0)
         if (!endMarker && (endMarkerRequired || !rc.isFinished())) {
-            endMarker = endMarker((dstPos - dstOff) & settings.pbMask());
+            endMarker = endMarker((dstPos - dstOff) & pbMask);
             if (!endMarker) {
                 throw new DecompressorException("Expected end marker");
             }

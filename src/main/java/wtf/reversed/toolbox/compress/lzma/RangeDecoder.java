@@ -6,7 +6,7 @@ import wtf.reversed.toolbox.util.*;
 
 import java.util.*;
 
-public final class RangeDecoder {
+final class RangeDecoder {
     private static final int RC_SHIFT_BITS = 8;
     private static final int RC_TOP_BITS = 24;
     private static final int RC_TOP_VALUE = 1 << RC_TOP_BITS;
@@ -20,7 +20,7 @@ public final class RangeDecoder {
     private int range;
     private int code;
 
-    public RangeDecoder(byte[] array, int offset, int length) {
+    RangeDecoder(byte[] array, int offset, int length) {
         Check.fromIndexSize(offset, length, array.length);
         this.array = array;
         this.limit = offset + length;
@@ -48,7 +48,7 @@ public final class RangeDecoder {
         return code == 0;
     }
 
-    void normalize() {
+    private void normalize() {
         if (Integer.compareUnsigned(range, RC_TOP_VALUE) < 0) {
             range <<= RC_SHIFT_BITS;
             code = (code << RC_SHIFT_BITS) + readByte();

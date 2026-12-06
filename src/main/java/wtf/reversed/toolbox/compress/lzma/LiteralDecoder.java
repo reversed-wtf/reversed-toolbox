@@ -1,13 +1,13 @@
 package wtf.reversed.toolbox.compress.lzma;
 
-public final class LiteralDecoder {
+final class LiteralDecoder {
     private static final int LITERAL_CODER_SIZE = 0x300;
 
     private final short[][] literal;
     private final int lc;
     private final int lpMask;
 
-    public LiteralDecoder(int lc, int lp) {
+    LiteralDecoder(int lc, int lp) {
         this.lc = lc;
         this.lpMask = (1 << lp) - 1;
         this.literal = new short[1 << (lc + lp)][LITERAL_CODER_SIZE];
