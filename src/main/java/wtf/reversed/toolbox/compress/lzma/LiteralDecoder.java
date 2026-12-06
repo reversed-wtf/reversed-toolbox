@@ -11,7 +11,7 @@ public final class LiteralDecoder {
         this.lc = lc;
         this.posMask = (1 << lp) - 1;
         this.probs = new short[CONTEXT_SIZE << (lc + lp)];
-        RangeDecoder.initBitModels(probs);
+        RangeDecoder.initProbs(probs);
     }
 
     byte decode(RangeDecoder rangeDecoder, int pos, byte prevByte) {

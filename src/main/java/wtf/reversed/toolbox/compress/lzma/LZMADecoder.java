@@ -33,12 +33,12 @@ public final class LZMADecoder {
         this.rangeDecoder = rangeDecoder;
         this.literals = new LiteralDecoder(settings.lc(), settings.lp());
 
-        RangeDecoder.initBitModels(isMatch);
-        RangeDecoder.initBitModels(isRep);
-        RangeDecoder.initBitModels(isRep0);
-        RangeDecoder.initBitModels(isRep1);
-        RangeDecoder.initBitModels(isRep2);
-        RangeDecoder.initBitModels(isRep0Long);
+        RangeDecoder.initProbs(isMatch);
+        RangeDecoder.initProbs(isRep);
+        RangeDecoder.initProbs(isRep0);
+        RangeDecoder.initProbs(isRep1);
+        RangeDecoder.initProbs(isRep2);
+        RangeDecoder.initProbs(isRep0Long);
     }
 
     public static void decompress(
@@ -118,7 +118,7 @@ public final class LZMADecoder {
         rep1 = rep0;
         rep0 = distances.decode(rangeDecoder, length);
         state = state < LITERAL_STATES ? 7 : 10;
-        return MIN_MATCH_LENGTH + length;
+        return length;
     }
 
     private int decodeRep(int posState) {
@@ -142,6 +142,6 @@ public final class LZMADecoder {
             rep0 = distance;
         }
         state = state < LITERAL_STATES ? 8 : 11;
-        return MIN_MATCH_LENGTH + repLengths.decode(rangeDecoder, posState);
+        return repLengths.decode(rangeDecoder, posState);
     }
 }

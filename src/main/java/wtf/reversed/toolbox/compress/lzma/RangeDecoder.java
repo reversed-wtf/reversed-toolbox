@@ -34,8 +34,14 @@ public final class RangeDecoder {
         pos += Integer.BYTES;
     }
 
-    static void initBitModels(short[] probs) {
-        Arrays.fill(probs, (short) (RC_BIT_MODEL_TOTAL >>> 1));
+    static void initProbs(short[] probs) {
+        Arrays.fill(probs, (short) (RC_BIT_MODEL_TOTAL / 2));
+    }
+
+    static void initProbs(short[][] probs) {
+        for (short[] array : probs) {
+            Arrays.fill(array, (short) (RC_BIT_MODEL_TOTAL / 2));
+        }
     }
 
     boolean isFinished() {
@@ -76,6 +82,20 @@ public final class RangeDecoder {
 
         do {
             if (bit(probs, base + symbol) != 0) {
+                symbol = (symbol << 1) + 1;
+            } else {
+                symbol <<= 1;
+            }
+        } while (symbol < limit);
+
+        return symbol;
+    }
+
+    int bitTree(short[] probs, int limit) {
+        int symbol = 1;
+
+        do {
+            if (bit(probs, symbol) != 0) {
                 symbol = (symbol << 1) + 1;
             } else {
                 symbol <<= 1;

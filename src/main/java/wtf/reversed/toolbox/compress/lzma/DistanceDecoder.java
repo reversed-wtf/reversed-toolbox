@@ -1,6 +1,8 @@
 package wtf.reversed.toolbox.compress.lzma;
 
 public final class DistanceDecoder {
+    private static final int MATCH_LEN_MIN = 2;
+
     private static final int SLOT_BITS = 6;
     private static final int SLOT_TREES = 4;
 
@@ -14,9 +16,9 @@ public final class DistanceDecoder {
     private final short[] alignTree = new short[1 << ALIGN_BITS];
 
     public DistanceDecoder() {
-        RangeDecoder.initBitModels(slotTrees);
-        RangeDecoder.initBitModels(extraBitTrees);
-        RangeDecoder.initBitModels(alignTree);
+        RangeDecoder.initProbs(slotTrees);
+        RangeDecoder.initProbs(extraBitTrees);
+        RangeDecoder.initProbs(alignTree);
     }
 
     int decode(RangeDecoder rangeDecoder, int length) {
@@ -35,6 +37,6 @@ public final class DistanceDecoder {
     }
 
     private int slotTreeIndex(int length) {
-        return length < SLOT_TREES ? length : SLOT_TREES - 1;
+        return length < SLOT_TREES + MATCH_LEN_MIN ? length - MATCH_LEN_MIN : SLOT_TREES - 1;
     }
 }
