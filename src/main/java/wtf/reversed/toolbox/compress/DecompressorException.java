@@ -6,11 +6,11 @@ package wtf.reversed.toolbox.compress;
  * by an underlying native library.
  */
 public final class DecompressorException extends RuntimeException {
-    DecompressorException(String message) {
+    public DecompressorException(String message) {
         super(message);
     }
 
-    DecompressorException(String message, Throwable cause) {
+    public DecompressorException(String message, Throwable cause) {
         super(message, cause);
     }
 }

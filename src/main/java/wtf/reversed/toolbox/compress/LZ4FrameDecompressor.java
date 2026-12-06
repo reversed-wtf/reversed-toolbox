@@ -1,10 +1,8 @@
 package wtf.reversed.toolbox.compress;
 
-import wtf.reversed.toolbox.collect.*;
+import wtf.reversed.toolbox.compress.internal.*;
+import wtf.reversed.toolbox.compress.lz4.*;
 import wtf.reversed.toolbox.hash.*;
-import wtf.reversed.toolbox.util.*;
-
-import java.util.*;
 
 final class LZ4FrameDecompressor implements Decompressor {
     private static final HashFunction HASH = HashFunction.xxHash32(0);
@@ -14,155 +12,74 @@ final class LZ4FrameDecompressor implements Decompressor {
     }
 
     @Override
-    public void decompress(Bytes src, Bytes.Mutable dst) {
-        int srcOffset = 0;
+    public void decompress(
+            byte[] src, int srcOffset, int srcLength,
+            byte[] dst, int dstOffset, int dstLength
+    ) {
+        DecompressorUtils.validate(src, srcOffset, srcLength, dst, dstOffset, dstLength);
+        int srcEnd = srcOffset + srcLength;
+        int dstEnd = dstOffset + dstLength;
+        int srcPos = srcOffset;
+        int dstPos = dstOffset;
 
-        var frameHeader = Lz4FrameHeader.read(src);
-        srcOffset += frameHeader.size();
+        LZ4FrameHeader frameHeader = LZ4FrameHeader.read(src, srcPos, srcEnd);
+        srcPos += frameHeader.length();
 
-        int dstOffset = 0;
-        while (srcOffset < src.length()) {
-            var blockHeader = Lz4BlockHeader.read(src.slice(srcOffset), frameHeader.blockMaximumSize());
-            srcOffset += 4;
+        if (frameHeader.dictionaryId().isPresent()) {
+            throw new DecompressorException("Dictionary ID not supported");
+        }
+        if (frameHeader.contentSize().isPresent() && frameHeader.contentSize().getAsLong() != dstLength) {
+            throw new DecompressorException("Expected " + dstLength + " bytes, frame declares " + frameHeader.contentSize().getAsLong());
+        }
 
-            if (blockHeader.blockSize() == 0 && !blockHeader.uncompressed()) {
+        while (srcPos < srcEnd) {
+            LZ4BlockHeader blockHeader = LZ4BlockHeader.read(src, srcPos, srcEnd, frameHeader.blockMaximumSize());
+            srcPos += 4;
+
+            if (blockHeader.isEndMark()) {
                 break;
             }
-            var blockData = src.slice(srcOffset, blockHeader.blockSize());
-            srcOffset += blockHeader.blockSize();
+            if (blockHeader.blockSize() > srcEnd - srcPos) {
+                throw new DecompressorException("Truncated block");
+            }
 
-            if (frameHeader.flags().contains(Lz4FrameFlag.BLOCK_CHECKSUM)) {
-                var blockChecksum = src.getInt(srcOffset);
-                if (HASH.hash(blockData).asInt() != blockChecksum) {
+            int blockOffset = srcPos;
+            int blockLength = blockHeader.blockSize();
+            srcPos += blockLength;
+
+            if (frameHeader.hasBlockChecksum()) {
+                int blockChecksum = LZUtils.getIntLE(src, srcPos, srcEnd);
+                srcPos += 4;
+
+                if (HASH.hash(src, blockOffset, blockLength).asInt() != blockChecksum) {
                     throw new DecompressorException("Invalid block checksum");
                 }
-                srcOffset += 4;
             }
+
             if (blockHeader.uncompressed()) {
-                blockData.copyTo(dst, dstOffset);
-                dstOffset += blockData.length();
+                LZUtils.copyLiteral(
+                        src, srcOffset, srcLength, blockOffset,
+                        dst, dstOffset, dstLength, dstPos,
+                        blockLength);
+                dstPos += blockLength;
             } else {
-                dstOffset += LZ4BlockDecompressor.decompress(blockData, dst, dstOffset);
+                dstPos += LZ4BlockDecompressor.decompress(
+                        src, blockOffset, blockLength,
+                        dst, dstOffset, dstLength,
+                        dstPos);
             }
         }
-        if (dstOffset != dst.length()) {
-            throw new DecompressorException("Error while decompressing: expected " + dst.length() + " bytes, but only have " + dstOffset);
+
+        if (dstPos != dstEnd) {
+            throw new DecompressorException("Expected " + dstLength + " bytes, got " + (dstPos - dstOffset));
         }
-        if (frameHeader.flags().contains(Lz4FrameFlag.CONTENT_CHECKSUM)) {
-            int contentChecksum = src.getInt(srcOffset);
-            if (HASH.hash(dst).asInt() != contentChecksum) {
+
+        if (frameHeader.hasContentChecksum()) {
+            int contentChecksum = LZUtils.getIntLE(src, srcPos, srcEnd);
+            if (HASH.hash(dst, dstOffset, dstLength).asInt() != contentChecksum) {
                 throw new DecompressorException("Invalid content checksum");
             }
-        }
-    }
-
-    private record Lz4FrameHeader(
-        Set<Lz4FrameFlag> flags,
-        int blockMaximumSize,
-        OptionalLong contentSize,
-        OptionalInt dictionaryId,
-        byte headerChecksum
-    ) {
-        public static Lz4FrameHeader read(Bytes reader) {
-            if (reader.getInt(0) != 0x184D2204) {
-                throw new DecompressorException("Invalid magic");
-            }
-
-            var flg = reader.get(4);
-            if ((flg & 0xC2) != 0x40) {
-                throw new DecompressorException("Invalid FLG byte");
-            }
-            var flags = FlagEnum.fromValue(Lz4FrameFlag.class, flg & 0x3D);
-
-            var bd = reader.get(5);
-            if ((bd & 0x8F) != 0x00) {
-                throw new DecompressorException("Invalid BD byte");
-            }
-            var blockMaximumSize = switch ((bd >>> 4) & 0x07) {
-                case 4 -> 1024 * 64;
-                case 5 -> 1024 * 256;
-                case 6 -> 1024 * 1024;
-                case 7 -> 1024 * 1024 * 4;
-                default -> throw new DecompressorException("Invalid Block Maximum Size");
-            };
-
-            int offset = 6;
-            OptionalLong contentSize;
-            if (flags.contains(Lz4FrameFlag.CONTENT_SIZE)) {
-                contentSize = OptionalLong.of(reader.getLong(offset));
-                offset += 8;
-            } else {
-                contentSize = OptionalLong.empty();
-            }
-
-            OptionalInt dictionaryId;
-            if (flags.contains(Lz4FrameFlag.DICTIONARY_ID)) {
-                dictionaryId = OptionalInt.of(reader.getInt(offset));
-                offset += 4;
-            } else {
-                dictionaryId = OptionalInt.empty();
-            }
-
-            var header = Bytes.Mutable
-                .allocate(offset - 4)
-                .set(0, flg)
-                .set(1, bd);
-            contentSize.ifPresent(l -> header.setLong(2, l));
-            dictionaryId.ifPresent(i -> header.setInt(2 + (contentSize.isPresent() ? 8 : 0), i));
-            var checkSum = (byte) (HASH.hash(header).asInt() >> 8);
-
-            // TODO: Validate this
-            var headerChecksum = reader.get(offset);
-            if (checkSum != headerChecksum) {
-                throw new DecompressorException("Invalid checksum");
-            }
-
-            return new Lz4FrameHeader(
-                flags,
-                blockMaximumSize,
-                contentSize,
-                dictionaryId,
-                headerChecksum
-            );
-        }
-
-        int size() {
-            return 7 + (contentSize.isPresent() ? 8 : 0) + (dictionaryId.isPresent() ? 4 : 0);
-        }
-    }
-
-    private enum Lz4FrameFlag implements FlagEnum {
-        DICTIONARY_ID(1 << 0),
-        CONTENT_CHECKSUM(1 << 2),
-        CONTENT_SIZE(1 << 3),
-        BLOCK_CHECKSUM(1 << 4),
-        BLOCK_INDEPENDENCE(1 << 5),
-        ;
-
-        private final int value;
-
-        Lz4FrameFlag(int value) {
-            this.value = value;
-        }
-
-        @Override
-        public int value() {
-            return value;
-        }
-    }
-
-    private record Lz4BlockHeader(
-        int blockSize,
-        boolean uncompressed
-    ) {
-        public static Lz4BlockHeader read(Bytes reader, int blockMaximumSize) {
-            var value = reader.getInt(0);
-            var blockSize = value & 0x7FFF_FFFF;
-            var uncompressed = value < 0;
-            if (!uncompressed && blockSize > blockMaximumSize) {
-                throw new DecompressorException("Compressed block size bigger than block maximum size");
-            }
-            return new Lz4BlockHeader(blockSize, uncompressed);
+            // srcPos += 4; // unused
         }
     }
 }

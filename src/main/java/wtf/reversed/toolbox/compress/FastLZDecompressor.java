@@ -1,5 +1,7 @@
 package wtf.reversed.toolbox.compress;
 
+import wtf.reversed.toolbox.compress.internal.*;
+
 final class FastLZDecompressor implements Decompressor {
     static final FastLZDecompressor INSTANCE = new FastLZDecompressor();
 
