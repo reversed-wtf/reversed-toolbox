@@ -16,10 +16,10 @@ final class DeflateDecompressor implements Decompressor {
     ) {
         DecompressorUtils.validate(src, srcOffset, srcLength, dst, dstOffset, dstLength);
 
-        try (var inflater = new Inflater(nowrap)) {
+        try (Inflater inflater = new Inflater(nowrap)) {
             inflater.setInput(src, srcOffset, srcLength);
 
-            var total = 0;
+            int total = 0;
             while (!inflater.finished()) {
                 int count;
                 try {

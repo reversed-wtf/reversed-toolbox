@@ -3,6 +3,8 @@ package wtf.reversed.toolbox.compress;
 import net.jpountz.lz4.*;
 import wtf.reversed.toolbox.collect.*;
 
+import java.nio.*;
+
 public final class LZ4BlockCompressor implements Compressor {
     static final LZ4BlockCompressor INSTANCE = new LZ4BlockCompressor();
 
@@ -13,8 +15,8 @@ public final class LZ4BlockCompressor implements Compressor {
 
     @Override
     public int compress(Bytes src, Bytes.Mutable dst) {
-        var srcBuf = src.asBuffer();
-        var dstBuf = dst.asMutableBuffer();
+        ByteBuffer srcBuf = src.asBuffer();
+        ByteBuffer dstBuf = dst.asMutableBuffer();
         try {
             compressor.compress(srcBuf, dstBuf);
         } catch (LZ4Exception e) {

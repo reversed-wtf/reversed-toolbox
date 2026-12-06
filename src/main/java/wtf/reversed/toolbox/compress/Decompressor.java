@@ -89,7 +89,7 @@ public interface Decompressor {
      * @throws DecompressorException If the input is malformed or the output size does not match {@code dst.length()}.
      */
     default void decompress(Bytes src, Bytes.Mutable dst) {
-        var accessor = SliceAccess.get();
+        SliceAccess.Accessor accessor = SliceAccess.get();
         decompress(
             accessor.array(src), accessor.offset(src), src.length(),
             accessor.array(dst), accessor.offset(dst), dst.length()
@@ -121,7 +121,7 @@ public interface Decompressor {
      * @throws DecompressorException If the input is malformed or its uncompressed size does not equal {@code size}.
      */
     default Bytes decompress(Bytes src, int size) {
-        var dst = Bytes.allocate(size);
+        Bytes.Mutable dst = Bytes.allocate(size);
         decompress(src, dst);
         return dst;
     }

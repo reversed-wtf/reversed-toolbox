@@ -13,7 +13,7 @@ final class OodleDecompressor implements Decompressor {
         this.ffm = new OodleFFM(path, Arena.ofAuto());
         // System.out.println("Loaded Oodle version: " + getVersion());
 
-        var memorySizeNeeded = ffm.OodleLZDecoder_MemorySizeNeeded(-1 /* OodleLZ_Compressor_Invalid */, -1);
+        long memorySizeNeeded = ffm.OodleLZDecoder_MemorySizeNeeded(-1 /* OodleLZ_Compressor_Invalid */, -1);
         this.decodeBuffer = ThreadLocal.withInitial(() -> Arena.ofAuto().allocate(memorySizeNeeded));
     }
 
@@ -24,11 +24,11 @@ final class OodleDecompressor implements Decompressor {
     ) {
         DecompressorUtils.validate(src, srcOffset, srcLength, dst, dstOffset, dstLength);
 
-        var srcSegment = MemorySegment.ofArray(src).asSlice(srcOffset, srcLength);
-        var dstSegment = MemorySegment.ofArray(dst).asSlice(dstOffset, dstLength);
+        MemorySegment srcSegment = MemorySegment.ofArray(src).asSlice(srcOffset, srcLength);
+        MemorySegment dstSegment = MemorySegment.ofArray(dst).asSlice(dstOffset, dstLength);
 
-        var decoderMemory = decodeBuffer.get();
-        var result = (int) ffm.OodleLZ_Decompress(
+        MemorySegment decoderMemory = decodeBuffer.get();
+        int result = (int) ffm.OodleLZ_Decompress(
             srcSegment, srcSegment.byteSize(),
             dstSegment, dstSegment.byteSize(),
             1 /* OodleLZ_FuzzSafe_Yes */,
@@ -49,12 +49,12 @@ final class OodleDecompressor implements Decompressor {
     }
 
     private String getVersion() {
-        var values = new int[7]; // OodleConfigValues: 7x OO_S32
+        int[] values = new int[7]; // OodleConfigValues: 7x OO_S32
         ffm.Oodle_GetConfigValues(MemorySegment.ofArray(values));
 
-        var version = values[6]; // m_oodle_header_version
-        var major = (version >>> 16) & 0xFF;
-        var minor = (version >>> +8) & 0xFF;
+        int version = values[6]; // m_oodle_header_version
+        int major = (version >>> 16) & 0xFF;
+        int minor = (version >>> +8) & 0xFF;
         return "2." + major + "." + minor;
     }
 }

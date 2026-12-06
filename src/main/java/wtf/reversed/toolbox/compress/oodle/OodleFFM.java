@@ -59,7 +59,7 @@ public final class OodleFFM {
     }
 
     private MethodHandle lookup(String methodName, FunctionDescriptor methodDescriptor, Linker.Option... options) {
-        var address = lookup.find(methodName)
+        MemorySegment address = lookup.find(methodName)
             .orElseThrow(() -> new UnsatisfiedLinkError("Unresolved symbol: " + methodName));
         return Linker.nativeLinker().downcallHandle(address, methodDescriptor, options);
     }

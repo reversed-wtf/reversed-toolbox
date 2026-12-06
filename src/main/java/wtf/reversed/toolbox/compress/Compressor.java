@@ -15,8 +15,8 @@ public interface Compressor {
     int compress(Bytes src, Bytes.Mutable dst);
 
     default Bytes.Mutable compress(Bytes src) {
-        var dst = Bytes.allocate(maxCompressedLength(src.length()));
-        var length = compress(src, dst);
+        Bytes.Mutable dst = Bytes.allocate(maxCompressedLength(src.length()));
+        int length = compress(src, dst);
         return dst.slice(0, length);
     }
 
