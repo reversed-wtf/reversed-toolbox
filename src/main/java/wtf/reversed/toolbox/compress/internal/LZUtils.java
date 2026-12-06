@@ -37,6 +37,13 @@ public final class LZUtils {
         return ByteArrays.getIntLE(src, srcPos);
     }
 
+    public static long getLongLE(byte[] src, int srcPos, int srcEnd) {
+        if (srcPos > srcEnd - 8) {
+            throw new DecompressorException("Unexpected end of input at " + srcPos);
+        }
+        return ByteArrays.getLongLE(src, srcPos);
+    }
+
     public static void copyLiteral(
         byte[] src, int srcOffset, int srcLength, int srcPos,
         byte[] dst, int dstOffset, int dstLength, int dstPos,
