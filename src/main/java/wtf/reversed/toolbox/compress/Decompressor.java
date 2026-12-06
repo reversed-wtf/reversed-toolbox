@@ -96,15 +96,21 @@ public interface Decompressor {
         );
     }
 
-    default void decompress(
+    /**
+     * Decompresses {@code src} into {@code dst}. The destination must be sized to the exact uncompressed length.
+     *
+     * @param src       The compressed input.
+     * @param srcOffset The offset into {@code src} to start reading from.
+     * @param srcLength The number of bytes to read from {@code src}.
+     * @param dst       The destination buffer to write the uncompressed output into.
+     * @param dstOffset The offset into {@code dst} to start writing to.
+     * @param dstLength The number of bytes to write to {@code dst}.
+     * @throws DecompressorException If the input is malformed or the output size does not match {@code dstLength}.
+     */
+    void decompress(
         byte[] src, int srcOffset, int srcLength,
         byte[] dst, int dstOffset, int dstLength
-    ) {
-        decompress(
-            Bytes.wrap(src, srcOffset, srcLength),
-            Bytes.Mutable.wrap(dst, dstOffset, dstLength)
-        );
-    }
+    );
 
     /**
      * Decompresses {@code src} into a freshly allocated buffer of the given uncompressed size.
