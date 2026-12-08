@@ -1,13 +1,9 @@
 package wtf.reversed.toolbox.compress;
 
-import org.tukaani.xz.*;
 import wtf.reversed.toolbox.compress.internal.*;
-
-import java.io.*;
+import wtf.reversed.toolbox.compress.lzma.*;
 
 final class LZMADecompressor implements Decompressor {
-    private static final int MEMORY_LIMIT_KIB = 128 * 1024;
-
     static final LZMADecompressor INSTANCE = new LZMADecompressor();
 
     private LZMADecompressor() {
@@ -20,16 +16,18 @@ final class LZMADecompressor implements Decompressor {
     ) {
         Preconditions.checkSlices(src, srcOffset, srcLength, dst, dstOffset, dstLength);
 
-        try (LZMAInputStream in = new LZMAInputStream(new ByteArrayInputStream(src, srcOffset, srcLength), MEMORY_LIMIT_KIB)) {
-            int read = in.readNBytes(dst, dstOffset, dstLength);
-            if (read != dstLength) {
-                throw new DecompressorException("Expected " + dstLength + " bytes, got " + read);
-            }
-            if (in.read() != -1) {
-                throw new DecompressorException("LZMA stream did not end with EOF");
-            }
-        } catch (IOException e) {
-            throw new DecompressorException("Failed to decompress LZMA data", e);
+        int srcPos = srcOffset;
+        int srcEnd = srcOffset + srcLength;
+
+        LZMAProperties properties = LZMAProperties.read(src, srcPos, srcEnd);
+        srcPos += LZMAProperties.BYTES;
+        long uncompressedSize = LZUtils.getLongLE(src, srcPos, srcEnd);
+        srcPos += 8;
+
+        if (uncompressedSize != -1 && uncompressedSize != dstLength) {
+            throw new DecompressorException("Size mismatch: header=" + uncompressedSize + ", destination=" + dstLength);
         }
+        new LZMADecoder(src, srcPos, srcEnd - srcPos, properties)
+            .decode(dst, dstOffset, dstLength, uncompressedSize == -1);
     }
 }
