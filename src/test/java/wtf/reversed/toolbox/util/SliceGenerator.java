@@ -119,7 +119,7 @@ final class SliceGenerator {
         if (type.isByte()) builder.addMethods(generateAsTypes(true));
         builder.addMethod(generateSlice1(mutableType));
         builder.addMethod(generateSlice2(mutableType));
-        builder.addMethod(generateCompact(thisType));
+        builder.addMethod(generateCompact(mutableType));
         builder.addMethod(generateCopyFromArray1());
         builder.addMethod(generateCopyFromArray3());
         builder.addMethod(generateFill());

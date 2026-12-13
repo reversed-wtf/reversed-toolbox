@@ -182,11 +182,11 @@ public sealed class Shorts extends Slice implements Comparable<Shorts> {
             return new Mutable(array, this.offset + Math.multiplyExact(offset, Short.BYTES), Math.multiplyExact(length, Short.BYTES));
         }
 
-        public Shorts compact() {
+        public Mutable compact() {
             if (offset == 0 && length == array.length) {
                 return this;
             }
-            return new Shorts(Arrays.copyOfRange(array, offset, offset + length), 0, length);
+            return new Mutable(Arrays.copyOfRange(array, offset, offset + length), 0, length);
         }
 
         public Mutable copyFrom(short[] source) {
