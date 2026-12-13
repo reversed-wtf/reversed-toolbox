@@ -87,6 +87,7 @@ final class SliceGenerator {
         builder.addMethod(generateCopyToArray3());
         builder.addMethod(generateSlice1(thisType));
         builder.addMethod(generateSlice2(thisType));
+        builder.addMethod(generateCompact(thisType));
         builder.addMethod(generateStream());
         builder.addMethod(generateToArray());
         if (type.isByte()) builder.addMethod(generateToHexStringWithFormat());
@@ -120,6 +121,7 @@ final class SliceGenerator {
         if (type.isByte()) builder.addMethods(generateAsTypes(true));
         builder.addMethod(generateSlice1(mutableType));
         builder.addMethod(generateSlice2(mutableType));
+        builder.addMethod(generateCompact(thisType));
         builder.addMethod(generateCopyFromArray1());
         builder.addMethod(generateCopyFromArray3());
         builder.addMethod(generateFill());
@@ -480,6 +482,17 @@ final class SliceGenerator {
     // endregion
 
     // region Slice methods
+
+    private MethodSpec generateCompact(ClassName className) {
+        return MethodSpec.methodBuilder("compact")
+            .addModifiers(Modifier.PUBLIC)
+            .returns(className)
+            .beginControlFlow("if (offset == 0 && length == array.length)")
+            .addStatement("return this")
+            .endControlFlow()
+            .addStatement("return new $T($T.copyOfRange(array, offset, offset + length), 0, length)", className, Arrays.class)
+            .build();
+    }
 
     private MethodSpec generateSlice1(ClassName className) {
         return override("slice")

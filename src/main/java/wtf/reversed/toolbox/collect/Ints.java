@@ -202,6 +202,13 @@ public sealed class Ints extends Slice implements Comparable<Ints> {
         return new Ints(array, this.offset + Math.multiplyExact(offset, Integer.BYTES), Math.multiplyExact(length, Integer.BYTES));
     }
 
+    public Ints compact() {
+        if (offset == 0 && length == array.length) {
+            return this;
+        }
+        return new Ints(Arrays.copyOfRange(array, offset, offset + length), 0, length);
+    }
+
     /**
      * Returns a stream of all elements, in order.
      *
@@ -325,6 +332,13 @@ public sealed class Ints extends Slice implements Comparable<Ints> {
         public Mutable slice(int offset, int length) {
             Check.fromIndexSize(offset, length, length());
             return new Mutable(array, this.offset + Math.multiplyExact(offset, Integer.BYTES), Math.multiplyExact(length, Integer.BYTES));
+        }
+
+        public Ints compact() {
+            if (offset == 0 && length == array.length) {
+                return this;
+            }
+            return new Ints(Arrays.copyOfRange(array, offset, offset + length), 0, length);
         }
 
         /**

@@ -197,6 +197,13 @@ public sealed class Floats extends Slice implements Comparable<Floats> {
         return new Floats(array, this.offset + Math.multiplyExact(offset, Float.BYTES), Math.multiplyExact(length, Float.BYTES));
     }
 
+    public Floats compact() {
+        if (offset == 0 && length == array.length) {
+            return this;
+        }
+        return new Floats(Arrays.copyOfRange(array, offset, offset + length), 0, length);
+    }
+
     /**
      * Returns a stream of all elements, in order, widened to {@code double}.
      *
@@ -325,6 +332,13 @@ public sealed class Floats extends Slice implements Comparable<Floats> {
         public Mutable slice(int offset, int length) {
             Check.fromIndexSize(offset, length, length());
             return new Mutable(array, this.offset + Math.multiplyExact(offset, Float.BYTES), Math.multiplyExact(length, Float.BYTES));
+        }
+
+        public Floats compact() {
+            if (offset == 0 && length == array.length) {
+                return this;
+            }
+            return new Floats(Arrays.copyOfRange(array, offset, offset + length), 0, length);
         }
 
         /**
