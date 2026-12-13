@@ -334,11 +334,11 @@ public sealed class Ints extends Slice implements Comparable<Ints> {
             return new Mutable(array, this.offset + Math.multiplyExact(offset, Integer.BYTES), Math.multiplyExact(length, Integer.BYTES));
         }
 
-        public Ints compact() {
+        public Mutable compact() {
             if (offset == 0 && length == array.length) {
                 return this;
             }
-            return new Ints(Arrays.copyOfRange(array, offset, offset + length), 0, length);
+            return new Mutable(Arrays.copyOfRange(array, offset, offset + length), 0, length);
         }
 
         /**

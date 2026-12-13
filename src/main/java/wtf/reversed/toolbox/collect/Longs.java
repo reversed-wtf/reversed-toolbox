@@ -323,11 +323,11 @@ public sealed class Longs extends Slice implements Comparable<Longs> {
             return new Mutable(array, this.offset + Math.multiplyExact(offset, Long.BYTES), Math.multiplyExact(length, Long.BYTES));
         }
 
-        public Longs compact() {
+        public Mutable compact() {
             if (offset == 0 && length == array.length) {
                 return this;
             }
-            return new Longs(Arrays.copyOfRange(array, offset, offset + length), 0, length);
+            return new Mutable(Arrays.copyOfRange(array, offset, offset + length), 0, length);
         }
 
         /**

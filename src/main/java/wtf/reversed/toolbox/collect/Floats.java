@@ -334,11 +334,11 @@ public sealed class Floats extends Slice implements Comparable<Floats> {
             return new Mutable(array, this.offset + Math.multiplyExact(offset, Float.BYTES), Math.multiplyExact(length, Float.BYTES));
         }
 
-        public Floats compact() {
+        public Mutable compact() {
             if (offset == 0 && length == array.length) {
                 return this;
             }
-            return new Floats(Arrays.copyOfRange(array, offset, offset + length), 0, length);
+            return new Mutable(Arrays.copyOfRange(array, offset, offset + length), 0, length);
         }
 
         /**

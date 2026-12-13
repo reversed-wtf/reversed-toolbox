@@ -334,11 +334,11 @@ public sealed class Doubles extends Slice implements Comparable<Doubles> {
             return new Mutable(array, this.offset + Math.multiplyExact(offset, Double.BYTES), Math.multiplyExact(length, Double.BYTES));
         }
 
-        public Doubles compact() {
+        public Mutable compact() {
             if (offset == 0 && length == array.length) {
                 return this;
             }
-            return new Doubles(Arrays.copyOfRange(array, offset, offset + length), 0, length);
+            return new Mutable(Arrays.copyOfRange(array, offset, offset + length), 0, length);
         }
 
         /**

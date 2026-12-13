@@ -635,11 +635,11 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
             return new Mutable(array, this.offset + offset, length);
         }
 
-        public Bytes compact() {
+        public Mutable compact() {
             if (offset == 0 && length == array.length) {
                 return this;
             }
-            return new Bytes(Arrays.copyOfRange(array, offset, offset + length), 0, length);
+            return new Mutable(Arrays.copyOfRange(array, offset, offset + length), 0, length);
         }
 
         /**
