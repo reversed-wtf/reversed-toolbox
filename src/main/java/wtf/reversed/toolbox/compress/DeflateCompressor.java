@@ -10,7 +10,7 @@ final class DeflateCompressor implements Compressor {
     private final boolean nowrap;
 
     DeflateCompressor(int level, boolean nowrap) {
-        this.level = Check.between(level, 0, 9, "level");
+        this.level = Check.between(level, -1, 9, "level");
         this.nowrap = nowrap;
     }
 
