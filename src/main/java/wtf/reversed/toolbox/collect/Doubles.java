@@ -108,6 +108,13 @@ public sealed class Doubles extends Slice implements Comparable<Doubles> {
         return new Doubles(array, this.offset + Math.multiplyExact(offset, Double.BYTES), Math.multiplyExact(length, Double.BYTES));
     }
 
+    public Doubles compact() {
+        if (offset == 0 && length == array.length) {
+            return this;
+        }
+        return new Doubles(Arrays.copyOfRange(array, offset, offset + length), 0, length);
+    }
+
     public DoubleStream stream() {
         return IntStream.range(0, length()).mapToDouble(i -> getInternal(i));
     }
@@ -169,6 +176,13 @@ public sealed class Doubles extends Slice implements Comparable<Doubles> {
         public Mutable slice(int offset, int length) {
             Check.fromIndexSize(offset, length, length());
             return new Mutable(array, this.offset + Math.multiplyExact(offset, Double.BYTES), Math.multiplyExact(length, Double.BYTES));
+        }
+
+        public Doubles compact() {
+            if (offset == 0 && length == array.length) {
+                return this;
+            }
+            return new Doubles(Arrays.copyOfRange(array, offset, offset + length), 0, length);
         }
 
         public Mutable copyFrom(double[] source) {

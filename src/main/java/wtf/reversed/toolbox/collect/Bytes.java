@@ -186,6 +186,13 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
         return new Bytes(array, this.offset + offset, length);
     }
 
+    public Bytes compact() {
+        if (offset == 0 && length == array.length) {
+            return this;
+        }
+        return new Bytes(Arrays.copyOfRange(array, offset, offset + length), 0, length);
+    }
+
     public IntStream stream() {
         return IntStream.range(0, this.length).map(i -> getInternal(i));
     }
@@ -293,6 +300,13 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
         public Mutable slice(int offset, int length) {
             Check.fromIndexSize(offset, length, this.length);
             return new Mutable(array, this.offset + offset, length);
+        }
+
+        public Bytes compact() {
+            if (offset == 0 && length == array.length) {
+                return this;
+            }
+            return new Bytes(Arrays.copyOfRange(array, offset, offset + length), 0, length);
         }
 
         public Mutable copyFrom(byte[] source) {

@@ -112,6 +112,13 @@ public sealed class Shorts extends Slice implements Comparable<Shorts> {
         return new Shorts(array, this.offset + Math.multiplyExact(offset, Short.BYTES), Math.multiplyExact(length, Short.BYTES));
     }
 
+    public Shorts compact() {
+        if (offset == 0 && length == array.length) {
+            return this;
+        }
+        return new Shorts(Arrays.copyOfRange(array, offset, offset + length), 0, length);
+    }
+
     public IntStream stream() {
         return IntStream.range(0, length()).map(i -> getInternal(i));
     }
@@ -173,6 +180,13 @@ public sealed class Shorts extends Slice implements Comparable<Shorts> {
         public Mutable slice(int offset, int length) {
             Check.fromIndexSize(offset, length, length());
             return new Mutable(array, this.offset + Math.multiplyExact(offset, Short.BYTES), Math.multiplyExact(length, Short.BYTES));
+        }
+
+        public Shorts compact() {
+            if (offset == 0 && length == array.length) {
+                return this;
+            }
+            return new Shorts(Arrays.copyOfRange(array, offset, offset + length), 0, length);
         }
 
         public Mutable copyFrom(short[] source) {
