@@ -6,7 +6,7 @@ import wtf.reversed.toolbox.collect.*;
 import java.io.*;
 import java.nio.*;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.*;
 
 class BytesBinaryReaderTest {
     @Test
@@ -19,27 +19,48 @@ class BytesBinaryReaderTest {
             .setLong(8, 4);
 
         try (BinaryReader reader = BinaryReader.wrap(bytes)) {
-            assertEquals(0, reader.position());
-            assertEquals(16, reader.size());
-            assertEquals(16, reader.remaining());
-            assertNotEquals(0, reader.remaining());
+            assertThat(reader.position()).isEqualTo(0);
+            assertThat(reader.size()).isEqualTo(16);
+            assertThat(reader.remaining()).isEqualTo(16);
+            assertThat(reader.remaining()).isNotEqualTo(0);
 
-            assertEquals(0, reader.readByte());
-            assertEquals(1, reader.readByte());
-            assertEquals(2, reader.readShort());
-            assertEquals(3, reader.readInt());
-            assertEquals(4, reader.readLong());
+            assertThat(reader.readByte()).isEqualTo((byte) 0);
+            assertThat(reader.readByte()).isEqualTo((byte) 1);
+            assertThat(reader.readShort()).isEqualTo((short) 2);
+            assertThat(reader.readInt()).isEqualTo(3);
+            assertThat(reader.readLong()).isEqualTo(4);
 
-            assertEquals(16, reader.position());
-            assertEquals(0, reader.remaining());
-            assertEquals(0, reader.remaining());
+            assertThat(reader.position()).isEqualTo(16);
+            assertThat(reader.remaining()).isEqualTo(0);
+            assertThat(reader.remaining()).isEqualTo(0);
 
             reader.position(8);
-            assertEquals(8, reader.position());
-            assertEquals(8, reader.remaining());
+            assertThat(reader.position()).isEqualTo(8);
+            assertThat(reader.remaining()).isEqualTo(8);
 
-            assertEquals(4, reader.readLong());
-            assertEquals(0, reader.remaining());
+            assertThat(reader.readLong()).isEqualTo(4);
+            assertThat(reader.remaining()).isEqualTo(0);
+        }
+    }
+
+    @Test
+    void testReadBytes() throws IOException {
+        Bytes bytes = Bytes.wrap(new byte[]{0, 1, 2, 3, 4});
+
+        try (BinaryReader reader = BinaryReader.wrap(bytes)) {
+            assertThat(reader.readBytes(2)).isEqualTo(Bytes.wrap(new byte[]{0, 1}));
+            assertThat(reader.position()).isEqualTo(2);
+            assertThat(reader.readByte()).isEqualTo((byte) 2);
+
+            assertThat(reader.readBytes(0)).isEqualTo(Bytes.empty());
+            assertThat(reader.position()).isEqualTo(3);
+
+            assertThatExceptionOfType(EOFException.class).isThrownBy(() -> reader.readBytes(3));
+            assertThatIllegalArgumentException().isThrownBy(() -> reader.readBytes(-1));
+            assertThat(reader.position()).isEqualTo(3);
+
+            assertThat(reader.readBytes(2)).isEqualTo(Bytes.wrap(new byte[]{3, 4}));
+            assertThat(reader.remaining()).isEqualTo(0);
         }
     }
 
@@ -52,13 +73,13 @@ class BytesBinaryReaderTest {
 
         try (BinaryReader reader = BinaryReader.wrap(buffer)) {
             reader.order(ByteOrder.nativeOrder());
-            assertEquals(0x10203040, reader.readInt());
+            assertThat(reader.readInt()).isEqualTo(0x10203040);
 
             reader.order(ByteOrder.BIG_ENDIAN);
-            assertEquals(0x10203040, reader.readInt());
+            assertThat(reader.readInt()).isEqualTo(0x10203040);
 
             reader.order(ByteOrder.LITTLE_ENDIAN);
-            assertEquals(0x10203040, reader.readInt());
+            assertThat(reader.readInt()).isEqualTo(0x10203040);
         }
     }
 }

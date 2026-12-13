@@ -248,13 +248,13 @@ public abstract class BinaryReader implements Closeable {
     }
 
     /**
-     * Reads {@code count} bytes into a new {@link Bytes}.
+     * Reads {@code count} bytes. The result does not need to be newly allocated.
      *
      * @param count non-negative number of bytes to read
      * @return the bytes read
      * @throws IOException if the read fails or fewer than {@code count} bytes remain
      */
-    public final Bytes readBytes(int count) throws IOException {
+    public Bytes readBytes(int count) throws IOException {
         Check.nonNegative(count, "count");
         if (count == 0) {
             return Bytes.empty();
