@@ -30,7 +30,7 @@ final class DeflateDecompressor implements Decompressor {
                 } catch (DataFormatException e) {
                     throw new DecompressorException("Invalid compressed data", e);
                 }
-                if (count == 0) {
+                if (count == 0 && !inflater.finished()) {
                     if (inflater.needsInput()) {
                         if (total == dstLength && endsWithSyncFlush(src, srcOffset, srcLength)) {
                             break;
