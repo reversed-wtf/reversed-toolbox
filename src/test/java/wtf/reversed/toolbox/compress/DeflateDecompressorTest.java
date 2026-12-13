@@ -34,6 +34,15 @@ class DeflateDecompressorTest extends DecompressorTest {
 
     @ParameterizedTest(name = "nowrap={0}")
     @ValueSource(booleans = {false, true})
+    void decompressAcceptsEmptyOutput(boolean nowrap) {
+        var src = Bytes.wrap(deflate(new byte[0], nowrap, null));
+        var dst = Bytes.allocate(0);
+
+        assertThatNoException().isThrownBy(() -> Decompressor.deflate(nowrap).decompress(src, dst));
+    }
+
+    @ParameterizedTest(name = "nowrap={0}")
+    @ValueSource(booleans = {false, true})
     void decompressReportsInvalidData(boolean nowrap) {
         // 0xFF is a final block with the reserved block type 3, and an invalid zlib header
         var src = Bytes.wrap(new byte[]{(byte) 0xFF, 0, 0, 0});
