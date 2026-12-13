@@ -130,7 +130,7 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
 
     @Override
     public ByteBuffer asBuffer() {
-        return asByteBuffer().slice().asReadOnlyBuffer();
+        return asByteBuffer().slice().asReadOnlyBuffer().order(ByteOrder.LITTLE_ENDIAN);
     }
 
     @Override
@@ -263,7 +263,7 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
         }
 
         public ByteBuffer asMutableBuffer() {
-            return asByteBuffer().slice();
+            return asByteBuffer().slice().order(ByteOrder.LITTLE_ENDIAN);
         }
 
         public Shorts.Mutable asShorts() {

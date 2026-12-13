@@ -453,10 +453,12 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateAsBuffer() {
-        var method = type.isByte() ? "asByteBuffer" : "asTypedBuffer";
+        var statement = type.isByte()
+            ? CodeBlock.of("return asByteBuffer().slice().asReadOnlyBuffer().order($T.LITTLE_ENDIAN)", ByteOrder.class)
+            : CodeBlock.of("return asTypedBuffer().slice().asReadOnlyBuffer()");
         return override("asBuffer")
             .returns(bufferType)
-            .addStatement("return $L().slice().asReadOnlyBuffer()", method)
+            .addStatement(statement)
             .build();
     }
 
@@ -622,11 +624,13 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateAsMutableBuffer() {
-        var method = type.isByte() ? "asByteBuffer" : "asTypedBuffer";
+        var statement = type.isByte()
+            ? CodeBlock.of("return asByteBuffer().slice().order($T.LITTLE_ENDIAN)", ByteOrder.class)
+            : CodeBlock.of("return asTypedBuffer().slice()");
         return MethodSpec.methodBuilder("asMutableBuffer")
             .addModifiers(Modifier.PUBLIC)
             .returns(bufferType)
-            .addStatement("return $L().slice()", method)
+            .addStatement(statement)
             .build();
     }
 
