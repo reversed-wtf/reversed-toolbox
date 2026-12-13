@@ -72,6 +72,18 @@ final class BytesBinaryReader extends BinaryReader {
     }
 
     @Override
+    public Bytes readBytes(int count) throws IOException {
+        Check.nonNegative(count, "count");
+        if (count == 0) {
+            return Bytes.empty();
+        }
+        ensureRemaining(count * (long) Byte.BYTES);
+        Bytes result = bytes.slice(position, count);
+        position += count;
+        return result;
+    }
+
+    @Override
     public void close() {
         // nothing to do
     }
