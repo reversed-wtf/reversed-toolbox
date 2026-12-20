@@ -79,6 +79,20 @@ class DeflateDecompressorTest extends DecompressorTest {
             .hasMessage("Expected " + (LENGTH + 1) + " bytes, got " + LENGTH);
     }
 
+    @ParameterizedTest(name = "nowrap={0}")
+    @ValueSource(booleans = {false, true})
+    void decompressAcceptsSyncFlushedStream(boolean nowrap) {
+        var compressed = deflateSyncFlushed(data, nowrap);
+        assertThat(Arrays.copyOfRange(compressed, compressed.length - 4, compressed.length))
+            .containsExactly(0x00, 0x00, 0xFF, 0xFF);
+
+        var src = Bytes.wrap(compressed);
+        var dst = Bytes.allocate(LENGTH);
+        Decompressor.deflate(nowrap).decompress(src, dst);
+
+        assertThat(dst).isEqualTo(Bytes.wrap(data));
+    }
+
     @Test
     void decompressReportsPresetDictionary() {
         // Only the zlib wrapper can signal a preset dictionary
@@ -128,6 +142,25 @@ class DeflateDecompressorTest extends DecompressorTest {
             while (!deflater.finished()) {
                 out.write(buffer, 0, deflater.deflate(buffer));
             }
+            return out.toByteArray();
+        } finally {
+            deflater.end();
+        }
+    }
+
+    private byte[] deflateSyncFlushed(byte[] input, boolean nowrap) {
+        var deflater = new Deflater(Deflater.DEFAULT_COMPRESSION, nowrap);
+        try {
+            deflater.setInput(input);
+
+            // No finish() explicitly
+            var out = new ByteArrayOutputStream();
+            var buffer = new byte[8192];
+            int count;
+            do {
+                count = deflater.deflate(buffer, 0, buffer.length, Deflater.SYNC_FLUSH);
+                out.write(buffer, 0, count);
+            } while (count == buffer.length);
             return out.toByteArray();
         } finally {
             deflater.end();

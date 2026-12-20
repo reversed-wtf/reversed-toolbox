@@ -1,6 +1,7 @@
 package wtf.reversed.toolbox.compress;
 
 import wtf.reversed.toolbox.compress.internal.*;
+import wtf.reversed.toolbox.internal.*;
 
 import java.util.zip.*;
 
@@ -31,8 +32,8 @@ final class DeflateDecompressor implements Decompressor {
                 }
                 if (count == 0) {
                     if (inflater.needsInput()) {
-                        if (total == dstLength) {
-                            break; // Deflated with SYNC_FLUSH
+                        if (total == dstLength && endsWithSyncFlush(src, srcOffset, srcLength)) {
+                            break;
                         }
                         throw new DecompressorException("Truncated input");
                     }
@@ -47,5 +48,11 @@ final class DeflateDecompressor implements Decompressor {
                 throw new DecompressorException("Expected " + dstLength + " bytes, got " + total);
             }
         }
+    }
+
+    // Empty stored block: length = 0x0000, inverted length = 0xFFFF
+    private boolean endsWithSyncFlush(byte[] src, int srcOffset, int srcLength) {
+        return srcLength >= 4
+            && ByteArrays.getIntBE(src, srcOffset + srcLength - 4) == 0x0000_FFFF;
     }
 }
