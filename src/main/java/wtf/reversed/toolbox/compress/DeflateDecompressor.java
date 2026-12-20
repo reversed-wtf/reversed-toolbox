@@ -31,6 +31,9 @@ final class DeflateDecompressor implements Decompressor {
                 }
                 if (count == 0) {
                     if (inflater.needsInput()) {
+                        if (total == dstLength) {
+                            break; // Deflated with SYNC_FLUSH
+                        }
                         throw new DecompressorException("Truncated input");
                     }
                     if (inflater.needsDictionary()) {
