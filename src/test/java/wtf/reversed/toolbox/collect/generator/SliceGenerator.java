@@ -482,15 +482,7 @@ final class SliceGenerator {
     // region Slice methods
 
     private MethodSpec generateSlice1(ClassName className) {
-        return method("slice", className.equals(mutableType))
-            .addJavadoc("""
-                Returns everything from the given offset as a new slice. No data is copied, and it is only mutable if this
-                slice is.
-                
-                @param offset The index of the first element.
-                @return The rest of this slice.
-                @throws IndexOutOfBoundsException If the offset is out of bounds.
-                """)
+        return override("slice")
             .addParameter(int.class, "offset")
             .returns(className)
             .addStatement("return slice(offset, $L - offset)", elementCount())
@@ -498,15 +490,7 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateSlice2(ClassName className) {
-        return method("slice", className.equals(mutableType))
-            .addJavadoc("""
-                Returns part of this slice as a new slice. No data is copied, and it is only mutable if this slice is.
-                
-                @param offset The index of the first element.
-                @param length The number of elements.
-                @return The requested part of this slice.
-                @throws IndexOutOfBoundsException If the range is out of bounds.
-                """)
+        return override("slice")
             .addParameter(int.class, "offset")
             .addParameter(int.class, "length")
             .returns(className)

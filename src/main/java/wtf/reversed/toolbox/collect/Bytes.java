@@ -55,7 +55,7 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
     /**
      * Wraps existing data without copying it, so later changes to the source show up in the slice.
      *
-     * @param array  The array to use.
+     * @param array The array to use.
      * @param offset The index of the first element in the array.
      * @param length The number of elements.
      * @return A slice with the given range of the array.
@@ -354,26 +354,12 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
         System.arraycopy(array, this.offset, target, offset, length);
     }
 
-    /**
-     * Returns everything from the given offset as a new slice. No data is copied, and it is only mutable if this
-     * slice is.
-     *
-     * @param offset The index of the first element.
-     * @return The rest of this slice.
-     * @throws IndexOutOfBoundsException If the offset is out of bounds.
-     */
+    @Override
     public Bytes slice(int offset) {
         return slice(offset, this.length - offset);
     }
 
-    /**
-     * Returns part of this slice as a new slice. No data is copied, and it is only mutable if this slice is.
-     *
-     * @param offset The index of the first element.
-     * @param length The number of elements.
-     * @return The requested part of this slice.
-     * @throws IndexOutOfBoundsException If the range is out of bounds.
-     */
+    @Override
     public Bytes slice(int offset, int length) {
         Check.fromIndexSize(offset, length, this.length);
         return new Bytes(array, this.offset + offset, length);
@@ -448,7 +434,7 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
         /**
          * Wraps existing data without copying it, so later changes to the source show up in the slice.
          *
-         * @param array  The array to use.
+         * @param array The array to use.
          * @param offset The index of the first element in the array.
          * @param length The number of elements.
          * @return A slice with the given range of the array.
@@ -475,7 +461,7 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
          * Writes a little-endian {@code short}. The offset is in bytes, and does not need to be aligned.
          *
          * @param offset The offset in bytes.
-         * @param value  The value to write.
+         * @param value The value to write.
          * @return This slice, for chaining.
          * @throws IndexOutOfBoundsException If the value does not fit in this slice at that offset.
          */
@@ -489,7 +475,7 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
          * Writes a little-endian {@code int}. The offset is in bytes, and does not need to be aligned.
          *
          * @param offset The offset in bytes.
-         * @param value  The value to write.
+         * @param value The value to write.
          * @return This slice, for chaining.
          * @throws IndexOutOfBoundsException If the value does not fit in this slice at that offset.
          */
@@ -503,7 +489,7 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
          * Writes a little-endian {@code long}. The offset is in bytes, and does not need to be aligned.
          *
          * @param offset The offset in bytes.
-         * @param value  The value to write.
+         * @param value The value to write.
          * @return This slice, for chaining.
          * @throws IndexOutOfBoundsException If the value does not fit in this slice at that offset.
          */
@@ -517,7 +503,7 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
          * Writes a little-endian {@code float}. The offset is in bytes, and does not need to be aligned.
          *
          * @param offset The offset in bytes.
-         * @param value  The value to write.
+         * @param value The value to write.
          * @return This slice, for chaining.
          * @throws IndexOutOfBoundsException If the value does not fit in this slice at that offset.
          */
@@ -531,7 +517,7 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
          * Writes a little-endian {@code double}. The offset is in bytes, and does not need to be aligned.
          *
          * @param offset The offset in bytes.
-         * @param value  The value to write.
+         * @param value The value to write.
          * @return This slice, for chaining.
          * @throws IndexOutOfBoundsException If the value does not fit in this slice at that offset.
          */
@@ -631,27 +617,11 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
             return new Doubles.Mutable(array, offset, length);
         }
 
-        /**
-         * Returns everything from the given offset as a new slice. No data is copied, and it is only mutable if this
-         * slice is.
-         *
-         * @param offset The index of the first element.
-         * @return The rest of this slice.
-         * @throws IndexOutOfBoundsException If the offset is out of bounds.
-         */
         @Override
         public Mutable slice(int offset) {
             return slice(offset, this.length - offset);
         }
 
-        /**
-         * Returns part of this slice as a new slice. No data is copied, and it is only mutable if this slice is.
-         *
-         * @param offset The index of the first element.
-         * @param length The number of elements.
-         * @return The requested part of this slice.
-         * @throws IndexOutOfBoundsException If the range is out of bounds.
-         */
         @Override
         public Mutable slice(int offset, int length) {
             Check.fromIndexSize(offset, length, this.length);

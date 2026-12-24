@@ -41,7 +41,7 @@ public sealed class Ints extends Slice implements Comparable<Ints> {
     /**
      * Copies existing data into a new slice, so later changes to the source have no effect on it.
      *
-     * @param array  The array to use.
+     * @param array The array to use.
      * @param offset The index of the first element in the array.
      * @param length The number of elements.
      * @return A slice with the given range of the array.
@@ -191,26 +191,12 @@ public sealed class Ints extends Slice implements Comparable<Ints> {
         asTypedBuffer().get(target, offset, length);
     }
 
-    /**
-     * Returns everything from the given offset as a new slice. No data is copied, and it is only mutable if this
-     * slice is.
-     *
-     * @param offset The index of the first element.
-     * @return The rest of this slice.
-     * @throws IndexOutOfBoundsException If the offset is out of bounds.
-     */
+    @Override
     public Ints slice(int offset) {
         return slice(offset, length() - offset);
     }
 
-    /**
-     * Returns part of this slice as a new slice. No data is copied, and it is only mutable if this slice is.
-     *
-     * @param offset The index of the first element.
-     * @param length The number of elements.
-     * @return The requested part of this slice.
-     * @throws IndexOutOfBoundsException If the range is out of bounds.
-     */
+    @Override
     public Ints slice(int offset, int length) {
         Check.fromIndexSize(offset, length, length());
         return new Ints(array, this.offset + Math.multiplyExact(offset, Integer.BYTES), Math.multiplyExact(length, Integer.BYTES));
@@ -275,7 +261,7 @@ public sealed class Ints extends Slice implements Comparable<Ints> {
         /**
          * Copies existing data into a new slice, so later changes to the source have no effect on it.
          *
-         * @param array  The array to use.
+         * @param array The array to use.
          * @param offset The index of the first element in the array.
          * @param length The number of elements.
          * @return A slice with the given range of the array.
@@ -330,27 +316,11 @@ public sealed class Ints extends Slice implements Comparable<Ints> {
             return new Bytes.Mutable(array, offset, length);
         }
 
-        /**
-         * Returns everything from the given offset as a new slice. No data is copied, and it is only mutable if this
-         * slice is.
-         *
-         * @param offset The index of the first element.
-         * @return The rest of this slice.
-         * @throws IndexOutOfBoundsException If the offset is out of bounds.
-         */
         @Override
         public Mutable slice(int offset) {
             return slice(offset, length() - offset);
         }
 
-        /**
-         * Returns part of this slice as a new slice. No data is copied, and it is only mutable if this slice is.
-         *
-         * @param offset The index of the first element.
-         * @param length The number of elements.
-         * @return The requested part of this slice.
-         * @throws IndexOutOfBoundsException If the range is out of bounds.
-         */
         @Override
         public Mutable slice(int offset, int length) {
             Check.fromIndexSize(offset, length, length());

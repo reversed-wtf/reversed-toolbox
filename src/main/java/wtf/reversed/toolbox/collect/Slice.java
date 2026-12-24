@@ -48,6 +48,26 @@ public sealed abstract class Slice
     public abstract Buffer asBuffer();
 
     /**
+     * Returns everything from the given offset as a new slice. No data is copied, and it is only mutable if this
+     * slice is.
+     *
+     * @param offset The index of the first element.
+     * @return The rest of this slice.
+     * @throws IndexOutOfBoundsException If the offset is out of bounds.
+     */
+    public abstract Slice slice(int offset);
+
+    /**
+     * Returns part of this slice as a new slice. No data is copied, and it is only mutable if this slice is.
+     *
+     * @param offset The index of the first element.
+     * @param length The number of elements.
+     * @return The requested part of this slice.
+     * @throws IndexOutOfBoundsException If the range is out of bounds.
+     */
+    public abstract Slice slice(int offset, int length);
+
+    /**
      * Converts the slice into a {@code Bytes} representation, allowing access to the underlying data defined by the
      * slice's array, offset, and length.
      * <p>
