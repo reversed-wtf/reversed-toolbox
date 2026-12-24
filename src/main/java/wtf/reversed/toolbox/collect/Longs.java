@@ -10,7 +10,7 @@ import java.nio.*;
 import java.util.*;
 import java.util.stream.*;
 
-@Generated("wtf.reversed.toolbox.util.SliceGenerator")
+@Generated("wtf.reversed.toolbox.collect.generator.SliceGenerator")
 public sealed class Longs extends Slice implements Comparable<Longs> {
     private static final Longs EMPTY = new Longs(EMPTY_ARRAY, 0, 0);
 

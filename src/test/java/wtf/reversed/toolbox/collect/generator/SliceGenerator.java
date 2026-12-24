@@ -1,4 +1,4 @@
-package wtf.reversed.toolbox.util;
+package wtf.reversed.toolbox.collect.generator;
 
 import com.squareup.javapoet.*;
 import wtf.reversed.toolbox.internal.*;

@@ -11,7 +11,7 @@ import java.nio.charset.*;
 import java.util.*;
 import java.util.stream.*;
 
-@Generated("wtf.reversed.toolbox.util.SliceGenerator")
+@Generated("wtf.reversed.toolbox.collect.generator.SliceGenerator")
 public sealed class Bytes extends Slice implements Comparable<Bytes> {
     private static final Bytes EMPTY = new Bytes(EMPTY_ARRAY, 0, 0);
 
