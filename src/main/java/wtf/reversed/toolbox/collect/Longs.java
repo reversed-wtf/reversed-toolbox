@@ -162,13 +162,13 @@ public sealed class Longs extends Slice implements Comparable<Longs> {
             return new Longs(array, offset, length);
         }
 
+        public LongBuffer asMutableBuffer() {
+            return asTypedBuffer().slice();
+        }
+
         @Override
         public Bytes.Mutable asBytes() {
             return new Bytes.Mutable(array, offset, length);
-        }
-
-        public LongBuffer asMutableBuffer() {
-            return asTypedBuffer().slice();
         }
 
         @Override

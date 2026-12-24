@@ -266,13 +266,13 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
             return new Bytes(array, offset, length);
         }
 
+        public ByteBuffer asMutableBuffer() {
+            return asByteBuffer().slice().order(ByteOrder.LITTLE_ENDIAN);
+        }
+
         @Override
         public Bytes.Mutable asBytes() {
             return this;
-        }
-
-        public ByteBuffer asMutableBuffer() {
-            return asByteBuffer().slice().order(ByteOrder.LITTLE_ENDIAN);
         }
 
         @Override

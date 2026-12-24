@@ -162,13 +162,13 @@ public sealed class Doubles extends Slice implements Comparable<Doubles> {
             return new Doubles(array, offset, length);
         }
 
+        public DoubleBuffer asMutableBuffer() {
+            return asTypedBuffer().slice();
+        }
+
         @Override
         public Bytes.Mutable asBytes() {
             return new Bytes.Mutable(array, offset, length);
-        }
-
-        public DoubleBuffer asMutableBuffer() {
-            return asTypedBuffer().slice();
         }
 
         @Override

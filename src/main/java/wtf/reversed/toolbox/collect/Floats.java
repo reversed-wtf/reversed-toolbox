@@ -162,13 +162,13 @@ public sealed class Floats extends Slice implements Comparable<Floats> {
             return new Floats(array, offset, length);
         }
 
+        public FloatBuffer asMutableBuffer() {
+            return asTypedBuffer().slice();
+        }
+
         @Override
         public Bytes.Mutable asBytes() {
             return new Bytes.Mutable(array, offset, length);
-        }
-
-        public FloatBuffer asMutableBuffer() {
-            return asTypedBuffer().slice();
         }
 
         @Override

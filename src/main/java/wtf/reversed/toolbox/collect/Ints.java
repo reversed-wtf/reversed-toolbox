@@ -166,13 +166,13 @@ public sealed class Ints extends Slice implements Comparable<Ints> {
             return new Ints(array, offset, length);
         }
 
+        public IntBuffer asMutableBuffer() {
+            return asTypedBuffer().slice();
+        }
+
         @Override
         public Bytes.Mutable asBytes() {
             return new Bytes.Mutable(array, offset, length);
-        }
-
-        public IntBuffer asMutableBuffer() {
-            return asTypedBuffer().slice();
         }
 
         @Override

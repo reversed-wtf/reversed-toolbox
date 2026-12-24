@@ -166,13 +166,13 @@ public sealed class Shorts extends Slice implements Comparable<Shorts> {
             return new Shorts(array, offset, length);
         }
 
+        public ShortBuffer asMutableBuffer() {
+            return asTypedBuffer().slice();
+        }
+
         @Override
         public Bytes.Mutable asBytes() {
             return new Bytes.Mutable(array, offset, length);
-        }
-
-        public ShortBuffer asMutableBuffer() {
-            return asTypedBuffer().slice();
         }
 
         @Override
