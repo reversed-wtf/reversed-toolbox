@@ -123,7 +123,8 @@ public sealed abstract class Slice
      */
     @Override
     public final String toString() {
-        String simpleName = getClass().getSimpleName().toLowerCase(Locale.ROOT);
-        return "[" + length() + " " + simpleName + "]";
+        var type = family(getClass());
+        var mutable = type != getClass() ? "mutable " : "";
+        return "[" + length() + " " + mutable + type.getSimpleName().toLowerCase(Locale.ROOT) + "]";
     }
 }
