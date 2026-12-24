@@ -198,12 +198,8 @@ public sealed class Ints extends Slice implements Comparable<Ints> {
         }
 
         public Mutable fill(int value) {
-            if (value == (value & 0xFF) * 0x0101_0101) {
-                Arrays.fill(array, offset, offset + length, (byte) value);
-            } else {
-                for (int i = 0, len = length(); i < len; i++) {
-                    setInternal(i, value);
-                }
+            for (int i = 0, len = length(); i < len; i++) {
+                setInternal(i, value);
             }
             return this;
         }

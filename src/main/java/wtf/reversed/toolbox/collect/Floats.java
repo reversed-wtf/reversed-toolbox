@@ -198,12 +198,8 @@ public sealed class Floats extends Slice implements Comparable<Floats> {
         }
 
         public Mutable fill(float value) {
-            if (Float.floatToRawIntBits(value) == 0) {
-                Arrays.fill(array, offset, offset + length, (byte) 0);
-            } else {
-                for (int i = 0, len = length(); i < len; i++) {
-                    setInternal(i, value);
-                }
+            for (int i = 0, len = length(); i < len; i++) {
+                setInternal(i, value);
             }
             return this;
         }

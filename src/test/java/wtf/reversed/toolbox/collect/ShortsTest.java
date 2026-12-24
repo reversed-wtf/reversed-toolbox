@@ -44,11 +44,9 @@ class ShortsTest {
 
     @Test
     void fillStaysWithinTheSlice() {
-        // 0x0101 and 0 repeat a single byte, which takes a faster path
-        for (var value : new short[]{0x0102, 0x0101, -1, 0}) {
-            shorts.fill(value);
-            assertThat(backing.toArray()).containsExactly(9, value, value, value, 9);
-        }
+        shorts.fill((short) 0x0102);
+
+        assertThat(backing.toArray()).containsExactly(9, 0x0102, 0x0102, 0x0102, 9);
     }
 
     @Test

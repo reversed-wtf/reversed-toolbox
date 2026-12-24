@@ -73,11 +73,9 @@ class FloatsTest {
 
     @Test
     void fillStaysWithinTheSlice() {
-        // 0 takes a faster path, which -0.0 must not
-        for (var value : new float[]{1.1f, 0, -0.0f}) {
-            floats.fill(value);
-            assertThat(backing.toArray()).containsExactly(9, value, value, value, 9);
-        }
+        floats.fill(1.1f);
+
+        assertThat(backing.toArray()).containsExactly(9, 1.1f, 1.1f, 1.1f, 9);
     }
 
     @Test

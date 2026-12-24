@@ -198,12 +198,8 @@ public sealed class Doubles extends Slice implements Comparable<Doubles> {
         }
 
         public Mutable fill(double value) {
-            if (Double.doubleToRawLongBits(value) == 0L) {
-                Arrays.fill(array, offset, offset + length, (byte) 0);
-            } else {
-                for (int i = 0, len = length(); i < len; i++) {
-                    setInternal(i, value);
-                }
+            for (int i = 0, len = length(); i < len; i++) {
+                setInternal(i, value);
             }
             return this;
         }

@@ -672,29 +672,10 @@ final class SliceGenerator {
             .addParameter(primitiveType, "value")
             .returns(mutableType);
 
-        var fastPathCheck = switch (type) {
-            case Bytes -> null;
-            case Shorts -> CodeBlock.of("value == (value & 0xFF) * 0x0101");
-            case Ints -> CodeBlock.of("value == (value & 0xFF) * 0x0101_0101");
-            case Longs -> CodeBlock.of("value == (value & 0xFF) * 0x0101_0101_0101_0101L");
-            case Floats -> CodeBlock.of("$T.floatToRawIntBits(value) == 0", Float.class);
-            case Doubles -> CodeBlock.of("$T.doubleToRawLongBits(value) == 0L", Double.class);
-        };
-
-        var fillValue = switch (type) {
-            case Bytes -> CodeBlock.of("value");
-            case Shorts, Ints, Longs -> CodeBlock.of("(byte) value");
-            case Floats, Doubles -> CodeBlock.of("(byte) 0");
-        };
-
-        if (fastPathCheck == null) {
-            builder.addStatement("$T.fill(array, offset, offset + length, $L)", Arrays.class, fillValue);
+        if (type.isByte()) {
+            builder.addStatement("$T.fill(array, offset, offset + length, value)", Arrays.class);
         } else {
-            builder.beginControlFlow("if ($L)", fastPathCheck);
-            builder.addStatement("$T.fill(array, offset, offset + length, $L)", Arrays.class, fillValue);
-            builder.nextControlFlow("else");
             forEachElement(builder, CodeBlock.of("setInternal(i, value);"));
-            builder.endControlFlow();
         }
         return builder.addStatement("return this").build();
     }
