@@ -41,7 +41,7 @@ public sealed abstract class Slice
 
     /**
      * Converts the slice into a {@code Buffer} representation, allowing access to its underlying data using Java's
-     * buffer API. This method can return a view of the slice or a read-only buffer based on implementation.
+     * buffer API. The buffer is a read-only, little-endian view of the slice, even if the slice itself is mutable.
      *
      * @return A buffer representing the data of this slice.
      */

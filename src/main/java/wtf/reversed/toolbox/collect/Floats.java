@@ -158,14 +158,25 @@ public sealed class Floats extends Slice implements Comparable<Floats> {
             return this;
         }
 
+        public Floats asReadOnly() {
+            return new Floats(array, offset, length);
+        }
+
+        @Override
+        public Bytes.Mutable asBytes() {
+            return new Bytes.Mutable(array, offset, length);
+        }
+
         public FloatBuffer asMutableBuffer() {
             return asTypedBuffer().slice();
         }
 
+        @Override
         public Mutable slice(int offset) {
             return slice(offset, length() - offset);
         }
 
+        @Override
         public Mutable slice(int offset, int length) {
             Check.fromIndexSize(offset, length, length());
             return new Mutable(array, this.offset + Math.multiplyExact(offset, Float.BYTES), Math.multiplyExact(length, Float.BYTES));

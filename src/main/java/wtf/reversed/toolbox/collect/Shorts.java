@@ -162,14 +162,25 @@ public sealed class Shorts extends Slice implements Comparable<Shorts> {
             return this;
         }
 
+        public Shorts asReadOnly() {
+            return new Shorts(array, offset, length);
+        }
+
+        @Override
+        public Bytes.Mutable asBytes() {
+            return new Bytes.Mutable(array, offset, length);
+        }
+
         public ShortBuffer asMutableBuffer() {
             return asTypedBuffer().slice();
         }
 
+        @Override
         public Mutable slice(int offset) {
             return slice(offset, length() - offset);
         }
 
+        @Override
         public Mutable slice(int offset, int length) {
             Check.fromIndexSize(offset, length, length());
             return new Mutable(array, this.offset + Math.multiplyExact(offset, Short.BYTES), Math.multiplyExact(length, Short.BYTES));

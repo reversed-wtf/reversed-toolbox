@@ -158,14 +158,25 @@ public sealed class Doubles extends Slice implements Comparable<Doubles> {
             return this;
         }
 
+        public Doubles asReadOnly() {
+            return new Doubles(array, offset, length);
+        }
+
+        @Override
+        public Bytes.Mutable asBytes() {
+            return new Bytes.Mutable(array, offset, length);
+        }
+
         public DoubleBuffer asMutableBuffer() {
             return asTypedBuffer().slice();
         }
 
+        @Override
         public Mutable slice(int offset) {
             return slice(offset, length() - offset);
         }
 
+        @Override
         public Mutable slice(int offset, int length) {
             Check.fromIndexSize(offset, length, length());
             return new Mutable(array, this.offset + Math.multiplyExact(offset, Double.BYTES), Math.multiplyExact(length, Double.BYTES));

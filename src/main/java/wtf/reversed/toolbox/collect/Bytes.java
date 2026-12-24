@@ -262,34 +262,50 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
             return this;
         }
 
+        public Bytes asReadOnly() {
+            return new Bytes(array, offset, length);
+        }
+
+        @Override
+        public Bytes.Mutable asBytes() {
+            return this;
+        }
+
         public ByteBuffer asMutableBuffer() {
             return asByteBuffer().slice().order(ByteOrder.LITTLE_ENDIAN);
         }
 
+        @Override
         public Shorts.Mutable asShorts() {
             return new Shorts.Mutable(array, offset, length);
         }
 
+        @Override
         public Ints.Mutable asInts() {
             return new Ints.Mutable(array, offset, length);
         }
 
+        @Override
         public Longs.Mutable asLongs() {
             return new Longs.Mutable(array, offset, length);
         }
 
+        @Override
         public Floats.Mutable asFloats() {
             return new Floats.Mutable(array, offset, length);
         }
 
+        @Override
         public Doubles.Mutable asDoubles() {
             return new Doubles.Mutable(array, offset, length);
         }
 
+        @Override
         public Mutable slice(int offset) {
             return slice(offset, this.length - offset);
         }
 
+        @Override
         public Mutable slice(int offset, int length) {
             Check.fromIndexSize(offset, length, this.length);
             return new Mutable(array, this.offset + offset, length);

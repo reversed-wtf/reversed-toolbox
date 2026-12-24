@@ -79,7 +79,7 @@ final class SliceGenerator {
         builder.addMethod(generateLastIndexOf());
 
         builder.addMethod(generateAsBuffer());
-        if (type.isByte()) builder.addMethod(generateAsBytesOverride());
+        if (type.isByte()) builder.addMethod(generateAsBytes());
         if (type.isByte()) builder.addMethods(generateAsTypes(false));
         if (type.isByte()) builder.addMethod(generateAsInputStream());
         builder.addMethod(generateCopyTo());
@@ -114,7 +114,9 @@ final class SliceGenerator {
         if (type.isByte()) builder.addMethods(generateByteOnlyMutators());
         builder.addMethod(generateSetInternal());
 
+        builder.addMethod(generateAsReadOnly());
         builder.addMethod(generateAsMutableBuffer());
+        builder.addMethod(generateMutableAsBytes());
         if (type.isByte()) builder.addMethods(generateAsTypes(true));
         builder.addMethod(generateSlice1(mutableType));
         builder.addMethod(generateSlice2(mutableType));
@@ -172,16 +174,16 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateEmpty() {
-        return MethodSpec.methodBuilder("empty")
-            .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
+        return method("empty")
+            .addModifiers(Modifier.STATIC)
             .returns(thisType)
             .addStatement("return EMPTY")
             .build();
     }
 
     private MethodSpec generateWrapCopyOfArray1(ClassName className) {
-        return MethodSpec.methodBuilder(factoryName())
-            .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
+        return method(factoryName())
+            .addModifiers(Modifier.STATIC)
             .addParameter(arrayType, "array")
             .returns(className)
             .addStatement("return $L(array, 0, array.length)", factoryName())
@@ -189,8 +191,8 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateWrapCopyOfArray3(ClassName className) {
-        var builder = MethodSpec.methodBuilder(factoryName())
-            .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
+        var builder = method(factoryName())
+            .addModifiers(Modifier.STATIC)
             .addParameter(arrayType, "array")
             .addParameter(int.class, "offset")
             .addParameter(int.class, "length")
@@ -208,8 +210,8 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateWrapCopyOfBuffer() {
-        return MethodSpec.methodBuilder(factoryName())
-            .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
+        return method(factoryName())
+            .addModifiers(Modifier.STATIC)
             .addParameter(bufferType, "buffer")
             .returns(thisType)
             .addStatement("$T.argument(buffer.hasArray(), \"buffer must be backed by an array\")", CHECK_CLASS)
@@ -219,8 +221,8 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateAllocate() {
-        return MethodSpec.methodBuilder("allocate")
-            .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
+        return method("allocate")
+            .addModifiers(Modifier.STATIC)
             .addParameter(int.class, "length")
             .returns(mutableType)
             .addStatement("int byteLength = $L", toByteOffset("length"))
@@ -237,8 +239,7 @@ final class SliceGenerator {
     // region Accessors
 
     private MethodSpec generateGet() {
-        return MethodSpec.methodBuilder("get")
-            .addModifiers(Modifier.PUBLIC)
+        return method("get")
             .addParameter(int.class, "index")
             .returns(primitiveType)
             .addStatement("$T.index(index, $L)", CHECK_CLASS, elementCount())
@@ -254,8 +255,7 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateByteOnlyAccessor(SliceType valueType) {
-        return MethodSpec.methodBuilder("get" + valueType.capitalizedPrimitiveName())
-            .addModifiers(Modifier.PUBLIC)
+        return method("get" + valueType.capitalizedPrimitiveName())
             .addParameter(int.class, "offset")
             .returns(valueType.primitiveType())
             .addStatement("$T.fromIndexSize(offset, $T.BYTES, length)", CHECK_CLASS, valueType.boxedType())
@@ -279,8 +279,7 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateGetUnsigned(Class<?> returnType, String name, String accessor, Class<?> converterClass, String converterMethod) {
-        return MethodSpec.methodBuilder(name)
-            .addModifiers(Modifier.PUBLIC)
+        return method(name)
             .addParameter(int.class, "offset")
             .returns(returnType)
             .addStatement("return $T.$L($L(offset))", converterClass, converterMethod, accessor)
@@ -318,8 +317,7 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateContains() {
-        return MethodSpec.methodBuilder("contains")
-            .addModifiers(Modifier.PUBLIC)
+        return method("contains")
             .addParameter(primitiveType, "value")
             .returns(boolean.class)
             .addStatement("return indexOf(value) >= 0")
@@ -327,13 +325,12 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateIndexOf() {
-        MethodSpec.Builder builder = MethodSpec.methodBuilder("indexOf")
-            .addModifiers(Modifier.PUBLIC)
+        var builder = method("indexOf")
             .addParameter(primitiveType, "value")
             .returns(int.class);
 
         forEachElement(builder, CodeBlock.builder()
-            .beginControlFlow("if ($L)", generateEquals("getInternal(i)", "value", type))
+            .beginControlFlow("if ($L)", generateEquals("getInternal(i)", "value"))
             .addStatement("return i")
             .endControlFlow()
             .build());
@@ -344,12 +341,11 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateLastIndexOf() {
-        return MethodSpec.methodBuilder("lastIndexOf")
-            .addModifiers(Modifier.PUBLIC)
+        return method("lastIndexOf")
             .addParameter(primitiveType, "value")
             .returns(int.class)
             .beginControlFlow("for (int i = $L - 1; i >= 0; i--)", elementCount())
-            .beginControlFlow("if ($L)", generateEquals("getInternal(i)", "value", type))
+            .beginControlFlow("if ($L)", generateEquals("getInternal(i)", "value"))
             .addStatement("return i")
             .endControlFlow()
             .endControlFlow()
@@ -357,7 +353,7 @@ final class SliceGenerator {
             .build();
     }
 
-    public static CodeBlock generateEquals(String left, String right, SliceType type) {
+    private CodeBlock generateEquals(String left, String right) {
         return switch (type) {
             case Bytes, Shorts, Ints, Longs -> CodeBlock.of("$L == $L", left, right);
             case Floats ->
@@ -372,8 +368,7 @@ final class SliceGenerator {
     // region Mutable Accessors
 
     private MethodSpec generateSet() {
-        return MethodSpec.methodBuilder("set")
-            .addModifiers(Modifier.PUBLIC)
+        return method("set")
             .addParameter(int.class, "index")
             .addParameter(primitiveType, "value")
             .returns(mutableType)
@@ -405,8 +400,7 @@ final class SliceGenerator {
     // region Slice methods
 
     private MethodSpec generateSlice1(ClassName className) {
-        return MethodSpec.methodBuilder("slice")
-            .addModifiers(Modifier.PUBLIC)
+        return method("slice", className.equals(mutableType))
             .addParameter(int.class, "offset")
             .returns(className)
             .addStatement("return slice(offset, $L - offset)", elementCount())
@@ -414,8 +408,7 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateSlice2(ClassName className) {
-        return MethodSpec.methodBuilder("slice")
-            .addModifiers(Modifier.PUBLIC)
+        return method("slice", className.equals(mutableType))
             .addParameter(int.class, "offset")
             .addParameter(int.class, "length")
             .returns(className)
@@ -429,24 +422,30 @@ final class SliceGenerator {
 
     // region Views, conversions, copies
 
-    private MethodSpec generateAsBytesOverride() {
+    private MethodSpec generateAsBytes() {
         return override("asBytes")
             .returns(thisType)
             .addStatement("return this")
             .build();
     }
 
+    private MethodSpec generateMutableAsBytes() {
+        return override("asBytes")
+            .returns(ClassName.get("", "Bytes.Mutable"))
+            .addStatement(type.isByte() ? "return this" : "return new Bytes.Mutable(array, offset, length)")
+            .build();
+    }
+
     private List<MethodSpec> generateAsTypes(boolean mutable) {
         return Arrays.stream(SliceType.values())
             .filter(t -> !t.isByte())
-            .map(t -> generateAsTypeOverride(t, mutable))
+            .map(t -> generateAsType(t, mutable))
             .toList();
     }
 
-    private MethodSpec generateAsTypeOverride(SliceType type, boolean mutable) {
-        String suffix = mutable ? ".Mutable" : "";
-        return MethodSpec.methodBuilder("as" + type.name())
-            .addModifiers(Modifier.PUBLIC)
+    private MethodSpec generateAsType(SliceType type, boolean mutable) {
+        var suffix = mutable ? ".Mutable" : "";
+        return method("as" + type.name(), mutable)
             .returns(ClassName.get("", type.typeName() + suffix))
             .addStatement("return new $L$L(array, offset, length)", type.typeName(), suffix)
             .build();
@@ -463,8 +462,7 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateAsInputStream() {
-        return MethodSpec.methodBuilder("asInputStream")
-            .addModifiers(Modifier.PUBLIC)
+        return method("asInputStream")
             .returns(InputStream.class)
             .addStatement("return new $T(array, offset, length)", ByteArrayInputStream.class)
             .build();
@@ -472,8 +470,7 @@ final class SliceGenerator {
 
 
     private MethodSpec generateCopyTo() {
-        return MethodSpec.methodBuilder("copyTo")
-            .addModifiers(Modifier.PUBLIC)
+        return method("copyTo")
             .addParameter(mutableType, "target")
             .addParameter(int.class, "offset")
             .returns(void.class)
@@ -483,8 +480,7 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateCopyToArray1() {
-        return MethodSpec.methodBuilder("copyTo")
-            .addModifiers(Modifier.PUBLIC)
+        return method("copyTo")
             .addParameter(arrayType, "target")
             .returns(void.class)
             .addStatement("copyTo(target, 0, $L)", elementCount())
@@ -492,8 +488,7 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateCopyToArray3() {
-        var builder = MethodSpec.methodBuilder("copyTo")
-            .addModifiers(Modifier.PUBLIC)
+        var builder = method("copyTo")
             .addParameter(arrayType, "target")
             .addParameter(int.class, "offset")
             .addParameter(int.class, "length")
@@ -522,8 +517,7 @@ final class SliceGenerator {
             case Floats, Doubles -> "ToDouble";
         };
 
-        return MethodSpec.methodBuilder("stream")
-            .addModifiers(Modifier.PUBLIC)
+        return method("stream")
             .returns(streamType)
             .addStatement("return $T.range(0, $L).map$L(i -> getInternal(i))",
                 IntStream.class, elementCount(), streamMethod)
@@ -531,8 +525,7 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateToArray() {
-        return MethodSpec.methodBuilder("toArray")
-            .addModifiers(Modifier.PUBLIC).returns(arrayType)
+        return method("toArray").returns(arrayType)
             .addStatement("$T result = new $T[length()]", arrayType, primitiveType)
             .addStatement("copyTo(result)")
             .addStatement("return result")
@@ -540,8 +533,7 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateToHexStringWithFormat() {
-        return MethodSpec.methodBuilder("toHexString")
-            .addModifiers(Modifier.PUBLIC)
+        return method("toHexString")
             .addParameter(HexFormat.class, "format")
             .returns(String.class)
             .addStatement("return format.formatHex(array, offset, offset + length)")
@@ -549,8 +541,7 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateToStringWithCharset() {
-        return MethodSpec.methodBuilder("toString")
-            .addModifiers(Modifier.PUBLIC)
+        return method("toString")
             .addParameter(Charset.class, "charset")
             .returns(String.class)
             .addStatement("return new String(array, offset, length, charset)")
@@ -611,8 +602,7 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateTypedSet(SliceType valueType) {
-        return MethodSpec.methodBuilder("set" + valueType.capitalizedPrimitiveName())
-            .addModifiers(Modifier.PUBLIC)
+        return method("set" + valueType.capitalizedPrimitiveName())
             .addParameter(int.class, "offset")
             .addParameter(valueType.primitiveType(), "value")
             .returns(mutableType)
@@ -623,20 +613,25 @@ final class SliceGenerator {
             .build();
     }
 
+    private MethodSpec generateAsReadOnly() {
+        return method("asReadOnly")
+            .returns(thisType)
+            .addStatement("return new $T(array, offset, length)", thisType)
+            .build();
+    }
+
     private MethodSpec generateAsMutableBuffer() {
         var statement = type.isByte()
             ? CodeBlock.of("return asByteBuffer().slice().order($T.LITTLE_ENDIAN)", ByteOrder.class)
             : CodeBlock.of("return asTypedBuffer().slice()");
-        return MethodSpec.methodBuilder("asMutableBuffer")
-            .addModifiers(Modifier.PUBLIC)
+        return method("asMutableBuffer")
             .returns(bufferType)
             .addStatement(statement)
             .build();
     }
 
     private MethodSpec generateCopyFromArray1() {
-        return MethodSpec.methodBuilder("copyFrom")
-            .addModifiers(Modifier.PUBLIC)
+        return method("copyFrom")
             .addParameter(arrayType, "source")
             .returns(mutableType)
             .addStatement("return copyFrom(source, 0, source.length)")
@@ -644,8 +639,7 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateCopyFromArray3() {
-        var builder = MethodSpec.methodBuilder("copyFrom")
-            .addModifiers(Modifier.PUBLIC)
+        var builder = method("copyFrom")
             .addParameter(arrayType, "source")
             .addParameter(int.class, "offset")
             .addParameter(int.class, "length")
@@ -664,8 +658,7 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateFill() {
-        var builder = MethodSpec.methodBuilder("fill")
-            .addModifiers(Modifier.PUBLIC)
+        var builder = method("fill")
             .addParameter(primitiveType, "value")
             .returns(mutableType);
 
@@ -697,8 +690,7 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateFillFrom() {
-        var builder = MethodSpec.methodBuilder("fillFrom")
-            .addModifiers(Modifier.PUBLIC)
+        var builder = method("fillFrom")
             .addParameter(BinaryReader.class, "reader")
             .addException(IOException.class)
             .returns(mutableType);
@@ -717,8 +709,7 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateFillFromInputStream() {
-        return MethodSpec.methodBuilder("fillFrom")
-            .addModifiers(Modifier.PUBLIC)
+        return method("fillFrom")
             .addParameter(InputStream.class, "in")
             .addException(IOException.class)
             .returns(mutableType)
@@ -759,10 +750,21 @@ final class SliceGenerator {
             .endControlFlow();
     }
 
-    public MethodSpec.Builder override(String name) {
-        return MethodSpec.methodBuilder(name)
-            .addModifiers(Modifier.PUBLIC)
-            .addAnnotation(Override.class);
+    private MethodSpec.Builder method(String name) {
+        return method(name, false);
+    }
+
+    private MethodSpec.Builder override(String name) {
+        return method(name, true);
+    }
+
+    private MethodSpec.Builder method(String name, boolean overrides) {
+        var builder = MethodSpec.methodBuilder(name)
+            .addModifiers(Modifier.PUBLIC);
+
+        return overrides
+            ? builder.addAnnotation(Override.class)
+            : builder;
     }
 
     private void writeClass(TypeSpec typeSpec) throws IOException {

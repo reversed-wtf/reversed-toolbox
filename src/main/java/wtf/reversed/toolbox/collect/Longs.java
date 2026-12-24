@@ -158,14 +158,25 @@ public sealed class Longs extends Slice implements Comparable<Longs> {
             return this;
         }
 
+        public Longs asReadOnly() {
+            return new Longs(array, offset, length);
+        }
+
+        @Override
+        public Bytes.Mutable asBytes() {
+            return new Bytes.Mutable(array, offset, length);
+        }
+
         public LongBuffer asMutableBuffer() {
             return asTypedBuffer().slice();
         }
 
+        @Override
         public Mutable slice(int offset) {
             return slice(offset, length() - offset);
         }
 
+        @Override
         public Mutable slice(int offset, int length) {
             Check.fromIndexSize(offset, length, length());
             return new Mutable(array, this.offset + Math.multiplyExact(offset, Long.BYTES), Math.multiplyExact(length, Long.BYTES));
