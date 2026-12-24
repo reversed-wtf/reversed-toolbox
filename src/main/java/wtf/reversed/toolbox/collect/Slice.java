@@ -59,6 +59,15 @@ public sealed abstract class Slice
         return new Bytes(array, offset, length);
     }
 
+    /**
+     * Checks if the slice is empty, i.e., if its length is zero.
+     *
+     * @return {@code true} if the slice has no elements; {@code false} otherwise.
+     */
+    public final boolean isEmpty() {
+        return length == 0;
+    }
+
     final ByteBuffer asByteBuffer() {
         return ByteBuffer
             .wrap(array, offset, length)
