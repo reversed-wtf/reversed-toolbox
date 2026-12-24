@@ -10,6 +10,12 @@ import java.nio.*;
 import java.util.*;
 import java.util.stream.*;
 
+/**
+ * A read-only slice of {@code long} values.
+ * <p>
+ * Mind that read-only does not mean immutable, as the data can still be
+ * changed by whoever has the mutable version. Use {@link Mutable} to make changes.
+ */
 @Generated("wtf.reversed.toolbox.collect.generator.SliceGenerator")
 public sealed class Longs extends Slice implements Comparable<Longs> {
     private static final Longs EMPTY = new Longs(EMPTY_ARRAY, 0, 0);
@@ -239,6 +245,11 @@ public sealed class Longs extends Slice implements Comparable<Longs> {
         return Long.compare(getInternal(idx), o.getInternal(idx));
     }
 
+    /**
+     * A slice of {@code long} values that can be changed.
+     * <p>
+     * Use {@link #asReadOnly()} before handing it out, if nobody else should change it.
+     */
     public static final class Mutable extends Longs {
         Mutable(byte[] array, int offset, int length) {
             super(array, offset, length);

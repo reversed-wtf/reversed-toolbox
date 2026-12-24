@@ -49,6 +49,12 @@ final class SliceGenerator {
 
     private TypeSpec createWrapperClass() {
         var builder = TypeSpec.classBuilder(thisType)
+            .addJavadoc("""
+                A read-only slice of {@code $L} values.
+                <p>
+                Mind that read-only does not mean immutable, as the data can still be
+                changed by whoever has the mutable version. Use {@link Mutable} to make changes.
+                """, type.primitiveType())
             .addModifiers(Modifier.PUBLIC, Modifier.SEALED)
             .superclass(PARENT_CLASS)
             .addSuperinterface(ParameterizedTypeName.get(ClassName.get(Comparable.class), thisType))
@@ -104,6 +110,11 @@ final class SliceGenerator {
 
     private TypeSpec createMutableWrapperClass() {
         var builder = TypeSpec.classBuilder(mutableType)
+            .addJavadoc("""
+                A slice of {@code $L} values that can be changed.
+                <p>
+                Use {@link #asReadOnly()} before handing it out, if nobody else should change it.
+                """, type.primitiveType())
             .addModifiers(Modifier.PUBLIC, Modifier.STATIC, Modifier.FINAL)
             .superclass(thisType);
 
