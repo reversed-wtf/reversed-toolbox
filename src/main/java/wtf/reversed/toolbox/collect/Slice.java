@@ -75,8 +75,8 @@ public sealed abstract class Slice
     }
 
     private Class<?> family(Class<?> clazz) {
-        Class<?> enclosing = clazz.getEnclosingClass();
-        return enclosing != null ? enclosing : clazz;
+        Class<?> parent = clazz.getSuperclass();
+        return parent != Slice.class ? parent : clazz;
     }
 
     /**
