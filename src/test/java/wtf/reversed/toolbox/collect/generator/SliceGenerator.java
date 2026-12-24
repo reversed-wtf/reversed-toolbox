@@ -37,7 +37,7 @@ final class SliceGenerator {
         this.bufferType = ClassName.get(type.bufferType());
     }
 
-    public static void main(String[] args) throws Exception {
+    static void main(String[] args) throws Exception {
         for (var t : SliceType.values()) {
             new SliceGenerator(t).generate();
         }
@@ -579,12 +579,22 @@ final class SliceGenerator {
             builder.addStatement("return Integer.compare(length(), o.length())");
             builder.endControlFlow();
             builder.addStatement("int idx = mismatch >>> $L", type.primitiveShift());
-            if (primitiveType == float.class) {
-                builder.addStatement("return Integer.compare($T.floatToRawIntBits(getInternal(idx)), $T.floatToRawIntBits(o.getInternal(idx)))", Float.class, Float.class);
-            } else if (primitiveType == double.class) {
-                builder.addStatement("return Long.compare($T.doubleToRawLongBits(getInternal(idx)), $T.doubleToRawLongBits(o.getInternal(idx)))", Double.class, Double.class);
-            } else {
-                builder.addStatement("return $T.compare(getInternal(idx), o.getInternal(idx))", boxedType);
+            switch (type) {
+                case Floats -> {
+                    builder.addStatement("int result = $T.compare(getInternal(idx), o.getInternal(idx))", boxedType);
+                    builder.beginControlFlow("if (result != 0)");
+                    builder.addStatement("return result");
+                    builder.endControlFlow();
+                    builder.addStatement("return Integer.compare($T.floatToRawIntBits(getInternal(idx)), $T.floatToRawIntBits(o.getInternal(idx)))", Float.class, Float.class);
+                }
+                case Doubles -> {
+                    builder.addStatement("int result = $T.compare(getInternal(idx), o.getInternal(idx))", boxedType);
+                    builder.beginControlFlow("if (result != 0)");
+                    builder.addStatement("return result");
+                    builder.endControlFlow();
+                    builder.addStatement("return Long.compare($T.doubleToRawLongBits(getInternal(idx)), $T.doubleToRawLongBits(o.getInternal(idx)))", Double.class, Double.class);
+                }
+                default -> builder.addStatement("return $T.compare(getInternal(idx), o.getInternal(idx))", boxedType);
             }
         }
         return builder.build();

@@ -130,6 +130,10 @@ public sealed class Floats extends Slice implements Comparable<Floats> {
             return Integer.compare(length(), o.length());
         }
         int idx = mismatch >>> 2;
+        int result = Float.compare(getInternal(idx), o.getInternal(idx));
+        if (result != 0) {
+            return result;
+        }
         return Integer.compare(Float.floatToRawIntBits(getInternal(idx)), Float.floatToRawIntBits(o.getInternal(idx)));
     }
 

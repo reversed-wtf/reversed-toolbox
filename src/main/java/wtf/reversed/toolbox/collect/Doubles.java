@@ -130,6 +130,10 @@ public sealed class Doubles extends Slice implements Comparable<Doubles> {
             return Integer.compare(length(), o.length());
         }
         int idx = mismatch >>> 3;
+        int result = Double.compare(getInternal(idx), o.getInternal(idx));
+        if (result != 0) {
+            return result;
+        }
         return Long.compare(Double.doubleToRawLongBits(getInternal(idx)), Double.doubleToRawLongBits(o.getInternal(idx)));
     }
 
