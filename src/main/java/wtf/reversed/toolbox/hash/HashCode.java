@@ -80,7 +80,8 @@ public abstract sealed class HashCode {
         public Bytes asBytes() {
             return Bytes.Mutable
                 .allocate(Integer.BYTES)
-                .setInt(0, hash);
+                .setInt(0, hash)
+                .asReadOnly();
         }
 
         @Override
@@ -121,7 +122,8 @@ public abstract sealed class HashCode {
         public Bytes asBytes() {
             return Bytes.Mutable
                 .allocate(Long.BYTES)
-                .setLong(0, hash);
+                .setLong(0, hash)
+                .asReadOnly();
         }
 
         @Override

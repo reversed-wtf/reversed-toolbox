@@ -123,6 +123,6 @@ public interface Decompressor {
     default Bytes decompress(Bytes src, int size) {
         Bytes.Mutable dst = Bytes.allocate(size);
         decompress(src, dst);
-        return dst;
+        return dst.asReadOnly();
     }
 }
