@@ -49,6 +49,12 @@ final class SliceGenerator {
 
     private TypeSpec createWrapperClass() {
         var builder = TypeSpec.classBuilder(thisType)
+            .addJavadoc("""
+                A read-only slice of {@code $L} values.
+                <p>
+                Mind that read-only does not mean immutable, as the data can still be
+                changed by whoever has the mutable version. Use {@link Mutable} to make changes.
+                """, type.primitiveType())
             .addModifiers(Modifier.PUBLIC, Modifier.SEALED)
             .superclass(PARENT_CLASS)
             .addSuperinterface(ParameterizedTypeName.get(ClassName.get(Comparable.class), thisType))
@@ -87,6 +93,7 @@ final class SliceGenerator {
         builder.addMethod(generateCopyToArray3());
         builder.addMethod(generateSlice1(thisType));
         builder.addMethod(generateSlice2(thisType));
+        builder.addMethod(generateCompact(thisType));
         builder.addMethod(generateStream());
         builder.addMethod(generateToArray());
         if (type.isByte()) builder.addMethod(generateToHexStringWithFormat());
@@ -103,6 +110,11 @@ final class SliceGenerator {
 
     private TypeSpec createMutableWrapperClass() {
         var builder = TypeSpec.classBuilder(mutableType)
+            .addJavadoc("""
+                A slice of {@code $L} values that can be changed.
+                <p>
+                Use {@link #asReadOnly()} before handing it out, if nobody else should change it.
+                """, type.primitiveType())
             .addModifiers(Modifier.PUBLIC, Modifier.STATIC, Modifier.FINAL)
             .superclass(thisType);
 
@@ -120,6 +132,7 @@ final class SliceGenerator {
         if (type.isByte()) builder.addMethods(generateAsTypes(true));
         builder.addMethod(generateSlice1(mutableType));
         builder.addMethod(generateSlice2(mutableType));
+        builder.addMethod(generateCompact(mutableType));
         builder.addMethod(generateCopyFromArray1());
         builder.addMethod(generateCopyFromArray3());
         builder.addMethod(generateFill());
@@ -480,6 +493,17 @@ final class SliceGenerator {
     // endregion
 
     // region Slice methods
+
+    private MethodSpec generateCompact(ClassName className) {
+        return MethodSpec.methodBuilder("compact")
+            .addModifiers(Modifier.PUBLIC)
+            .returns(className)
+            .beginControlFlow("if (offset == 0 && length == array.length)")
+            .addStatement("return this")
+            .endControlFlow()
+            .addStatement("return new $T($T.copyOfRange(array, offset, offset + length), 0, length)", className, Arrays.class)
+            .build();
+    }
 
     private MethodSpec generateSlice1(ClassName className) {
         return override("slice")

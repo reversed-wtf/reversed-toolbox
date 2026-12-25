@@ -11,6 +11,12 @@ import java.nio.charset.*;
 import java.util.*;
 import java.util.stream.*;
 
+/**
+ * A read-only slice of {@code byte} values.
+ * <p>
+ * Mind that read-only does not mean immutable, as the data can still be
+ * changed by whoever has the mutable version. Use {@link Mutable} to make changes.
+ */
 @Generated("wtf.reversed.toolbox.collect.generator.SliceGenerator")
 public sealed class Bytes extends Slice implements Comparable<Bytes> {
     private static final Bytes EMPTY = new Bytes(EMPTY_ARRAY, 0, 0);
@@ -365,6 +371,13 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
         return new Bytes(array, this.offset + offset, length);
     }
 
+    public Bytes compact() {
+        if (offset == 0 && length == array.length) {
+            return this;
+        }
+        return new Bytes(Arrays.copyOfRange(array, offset, offset + length), 0, length);
+    }
+
     /**
      * Returns a stream of all elements, in order, sign-extended to {@code int}.
      *
@@ -416,6 +429,11 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
         return Arrays.compare(array, offset, offset + length, o.array, o.offset, o.offset + o.length);
     }
 
+    /**
+     * A slice of {@code byte} values that can be changed.
+     * <p>
+     * Use {@link #asReadOnly()} before handing it out, if nobody else should change it.
+     */
     public static final class Mutable extends Bytes {
         Mutable(byte[] array, int offset, int length) {
             super(array, offset, length);
@@ -626,6 +644,13 @@ public sealed class Bytes extends Slice implements Comparable<Bytes> {
         public Mutable slice(int offset, int length) {
             Check.fromIndexSize(offset, length, this.length);
             return new Mutable(array, this.offset + offset, length);
+        }
+
+        public Mutable compact() {
+            if (offset == 0 && length == array.length) {
+                return this;
+            }
+            return new Mutable(Arrays.copyOfRange(array, offset, offset + length), 0, length);
         }
 
         /**

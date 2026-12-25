@@ -19,7 +19,7 @@ public final class BytesBinaryWriter extends BinaryWriter {
 
     @Override
     public void writeBytes(Bytes values) {
-        if (values.length() == 0) {
+        if (values.isEmpty()) {
             return;
         }
         reserve(values.length());

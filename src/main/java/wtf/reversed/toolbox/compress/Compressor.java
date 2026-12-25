@@ -14,6 +14,17 @@ import wtf.reversed.toolbox.internal.*;
  */
 public interface Compressor {
     /**
+     * Returns a compressor for the deflate format.
+     *
+     * @param level  The compression level, between 0 and 9, or -1 for the zlib default (6).
+     * @param nowrap Whether to omit the zlib header and trailer.
+     * @return A new deflate compressor instance.
+     */
+    static Compressor deflate(int level, boolean nowrap) {
+        return new DeflateCompressor(level, nowrap);
+    }
+
+    /**
      * Returns a compressor for the LZ4 block format (raw blocks without frame metadata).
      *
      * @return A shared LZ4 block compressor instance.

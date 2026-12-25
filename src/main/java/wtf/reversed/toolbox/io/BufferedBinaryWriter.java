@@ -36,7 +36,7 @@ abstract class BufferedBinaryWriter extends BinaryWriter {
 
     @Override
     public final void writeBytes(Bytes values) throws IOException {
-        if (values.length() == 0) {
+        if (values.isEmpty()) {
             return;
         }
 

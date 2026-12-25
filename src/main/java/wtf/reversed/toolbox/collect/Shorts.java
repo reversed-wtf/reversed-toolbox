@@ -10,6 +10,12 @@ import java.nio.*;
 import java.util.*;
 import java.util.stream.*;
 
+/**
+ * A read-only slice of {@code short} values.
+ * <p>
+ * Mind that read-only does not mean immutable, as the data can still be
+ * changed by whoever has the mutable version. Use {@link Mutable} to make changes.
+ */
 @Generated("wtf.reversed.toolbox.collect.generator.SliceGenerator")
 public sealed class Shorts extends Slice implements Comparable<Shorts> {
     private static final Shorts EMPTY = new Shorts(EMPTY_ARRAY, 0, 0);
@@ -202,6 +208,13 @@ public sealed class Shorts extends Slice implements Comparable<Shorts> {
         return new Shorts(array, this.offset + Math.multiplyExact(offset, Short.BYTES), Math.multiplyExact(length, Short.BYTES));
     }
 
+    public Shorts compact() {
+        if (offset == 0 && length == array.length) {
+            return this;
+        }
+        return new Shorts(Arrays.copyOfRange(array, offset, offset + length), 0, length);
+    }
+
     /**
      * Returns a stream of all elements, in order, sign-extended to {@code int}.
      *
@@ -243,6 +256,11 @@ public sealed class Shorts extends Slice implements Comparable<Shorts> {
         return Short.compare(getInternal(idx), o.getInternal(idx));
     }
 
+    /**
+     * A slice of {@code short} values that can be changed.
+     * <p>
+     * Use {@link #asReadOnly()} before handing it out, if nobody else should change it.
+     */
     public static final class Mutable extends Shorts {
         Mutable(byte[] array, int offset, int length) {
             super(array, offset, length);
@@ -325,6 +343,13 @@ public sealed class Shorts extends Slice implements Comparable<Shorts> {
         public Mutable slice(int offset, int length) {
             Check.fromIndexSize(offset, length, length());
             return new Mutable(array, this.offset + Math.multiplyExact(offset, Short.BYTES), Math.multiplyExact(length, Short.BYTES));
+        }
+
+        public Mutable compact() {
+            if (offset == 0 && length == array.length) {
+                return this;
+            }
+            return new Mutable(Arrays.copyOfRange(array, offset, offset + length), 0, length);
         }
 
         /**
