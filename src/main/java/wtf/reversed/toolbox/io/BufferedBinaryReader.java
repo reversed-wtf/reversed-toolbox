@@ -47,7 +47,7 @@ abstract class BufferedBinaryReader extends BinaryReader {
 
     @Override
     public final void readBytes(Bytes.Mutable target) throws IOException {
-        if (target.length() == 0) {
+        if (target.isEmpty()) {
             return;
         }
 

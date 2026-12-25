@@ -246,7 +246,7 @@ public abstract class BinaryWriter implements Flushable, Closeable {
      * @throws IOException if the write fails
      */
     public final void writeShorts(Shorts values) throws IOException {
-        if (values.length() == 0) {
+        if (values.isEmpty()) {
             return;
         }
         if (order() == ByteOrder.LITTLE_ENDIAN) {
@@ -265,7 +265,7 @@ public abstract class BinaryWriter implements Flushable, Closeable {
      * @throws IOException if the write fails
      */
     public final void writeInts(Ints values) throws IOException {
-        if (values.length() == 0) {
+        if (values.isEmpty()) {
             return;
         }
         if (order() == ByteOrder.LITTLE_ENDIAN) {
@@ -284,7 +284,7 @@ public abstract class BinaryWriter implements Flushable, Closeable {
      * @throws IOException if the write fails
      */
     public final void writeLongs(Longs values) throws IOException {
-        if (values.length() == 0) {
+        if (values.isEmpty()) {
             return;
         }
         if (order() == ByteOrder.LITTLE_ENDIAN) {
@@ -315,7 +315,7 @@ public abstract class BinaryWriter implements Flushable, Closeable {
      * @throws IOException if the write fails
      */
     public final void writeFloats(Floats values) throws IOException {
-        if (values.length() == 0) {
+        if (values.isEmpty()) {
             return;
         }
         if (order() == ByteOrder.LITTLE_ENDIAN) {
@@ -334,7 +334,7 @@ public abstract class BinaryWriter implements Flushable, Closeable {
      * @throws IOException if the write fails
      */
     public final void writeDoubles(Doubles values) throws IOException {
-        if (values.length() == 0) {
+        if (values.isEmpty()) {
             return;
         }
         if (order() == ByteOrder.LITTLE_ENDIAN) {
