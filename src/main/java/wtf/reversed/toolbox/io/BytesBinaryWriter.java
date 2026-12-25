@@ -83,7 +83,7 @@ public final class BytesBinaryWriter extends BinaryWriter {
     public Bytes toBytes() {
         var result = Bytes.allocate(length);
         buffer.slice(0, length).copyTo(result, 0);
-        return result;
+        return result.asReadOnly();
     }
 
     private void advance(int values) {

@@ -1,4 +1,4 @@
-package wtf.reversed.toolbox.util;
+package wtf.reversed.toolbox.collect.generator;
 
 import com.squareup.javapoet.*;
 import wtf.reversed.toolbox.internal.*;
@@ -37,7 +37,7 @@ final class SliceGenerator {
         this.bufferType = ClassName.get(type.bufferType());
     }
 
-    public static void main(String[] args) throws Exception {
+    static void main(String[] args) throws Exception {
         for (var t : SliceType.values()) {
             new SliceGenerator(t).generate();
         }
@@ -79,7 +79,7 @@ final class SliceGenerator {
         builder.addMethod(generateLastIndexOf());
 
         builder.addMethod(generateAsBuffer());
-        if (type.isByte()) builder.addMethod(generateAsBytesOverride());
+        if (type.isByte()) builder.addMethod(generateAsBytes());
         if (type.isByte()) builder.addMethods(generateAsTypes(false));
         if (type.isByte()) builder.addMethod(generateAsInputStream());
         builder.addMethod(generateCopyTo());
@@ -114,7 +114,9 @@ final class SliceGenerator {
         if (type.isByte()) builder.addMethods(generateByteOnlyMutators());
         builder.addMethod(generateSetInternal());
 
+        builder.addMethod(generateAsReadOnly());
         builder.addMethod(generateAsMutableBuffer());
+        builder.addMethod(generateMutableAsBytes());
         if (type.isByte()) builder.addMethods(generateAsTypes(true));
         builder.addMethod(generateSlice1(mutableType));
         builder.addMethod(generateSlice2(mutableType));
@@ -172,16 +174,27 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateEmpty() {
-        return MethodSpec.methodBuilder("empty")
-            .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
+        return method("empty")
+            .addJavadoc("""
+                Returns an empty slice. May be shared.
+                
+                @return An empty slice.
+                """)
+            .addModifiers(Modifier.STATIC)
             .returns(thisType)
             .addStatement("return EMPTY")
             .build();
     }
 
     private MethodSpec generateWrapCopyOfArray1(ClassName className) {
-        return MethodSpec.methodBuilder(factoryName())
-            .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
+        return method(factoryName())
+            .addJavadoc("""
+                $L
+                
+                @param array The array to use.
+                @return A slice with the contents of the array.
+                """, factoryDoc())
+            .addModifiers(Modifier.STATIC)
             .addParameter(arrayType, "array")
             .returns(className)
             .addStatement("return $L(array, 0, array.length)", factoryName())
@@ -189,8 +202,17 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateWrapCopyOfArray3(ClassName className) {
-        var builder = MethodSpec.methodBuilder(factoryName())
-            .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
+        var builder = method(factoryName())
+            .addJavadoc("""
+                $L
+                
+                @param array The array to use.
+                @param offset The index of the first element in the array.
+                @param length The number of elements.
+                @return A slice with the given range of the array.
+                @throws IndexOutOfBoundsException If the range is not within the array.
+                """, factoryDoc())
+            .addModifiers(Modifier.STATIC)
             .addParameter(arrayType, "array")
             .addParameter(int.class, "offset")
             .addParameter(int.class, "length")
@@ -208,8 +230,16 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateWrapCopyOfBuffer() {
-        return MethodSpec.methodBuilder(factoryName())
-            .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
+        return method(factoryName())
+            .addJavadoc("""
+                $L
+                Uses whatever is remaining in the buffer, the position is left as is.
+                
+                @param buffer The buffer to use, which must be backed by an accessible array.
+                @return A slice with the remaining elements of the buffer.
+                @throws IllegalArgumentException If the buffer is read-only or not backed by an array.
+                """, factoryDoc())
+            .addModifiers(Modifier.STATIC)
             .addParameter(bufferType, "buffer")
             .returns(thisType)
             .addStatement("$T.argument(buffer.hasArray(), \"buffer must be backed by an array\")", CHECK_CLASS)
@@ -219,8 +249,14 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateAllocate() {
-        return MethodSpec.methodBuilder("allocate")
-            .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
+        return method("allocate")
+            .addJavadoc("""
+                Allocates a new slice, filled with zeros. It is mutable, as there would be no way to fill it otherwise.
+                
+                @param length The number of elements.
+                @return A new mutable slice.
+                """)
+            .addModifiers(Modifier.STATIC)
             .addParameter(int.class, "length")
             .returns(mutableType)
             .addStatement("int byteLength = $L", toByteOffset("length"))
@@ -237,8 +273,14 @@ final class SliceGenerator {
     // region Accessors
 
     private MethodSpec generateGet() {
-        return MethodSpec.methodBuilder("get")
-            .addModifiers(Modifier.PUBLIC)
+        return method("get")
+            .addJavadoc("""
+                Returns the element at the given index.
+                
+                @param index The index of the element.
+                @return The element.
+                @throws IndexOutOfBoundsException If the index is out of bounds.
+                """)
             .addParameter(int.class, "index")
             .returns(primitiveType)
             .addStatement("$T.index(index, $L)", CHECK_CLASS, elementCount())
@@ -254,8 +296,14 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateByteOnlyAccessor(SliceType valueType) {
-        return MethodSpec.methodBuilder("get" + valueType.capitalizedPrimitiveName())
-            .addModifiers(Modifier.PUBLIC)
+        return method("get" + valueType.capitalizedPrimitiveName())
+            .addJavadoc("""
+                Reads a little-endian {@code $L}. The offset is in bytes, and does not need to be aligned.
+                
+                @param offset The offset in bytes.
+                @return The value.
+                @throws IndexOutOfBoundsException If the value does not fit in this slice at that offset.
+                """, valueType.primitiveType())
             .addParameter(int.class, "offset")
             .returns(valueType.primitiveType())
             .addStatement("$T.fromIndexSize(offset, $T.BYTES, length)", CHECK_CLASS, valueType.boxedType())
@@ -279,11 +327,18 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateGetUnsigned(Class<?> returnType, String name, String accessor, Class<?> converterClass, String converterMethod) {
-        return MethodSpec.methodBuilder(name)
-            .addModifiers(Modifier.PUBLIC)
-            .addParameter(int.class, "offset")
+        var position = accessor.equals("get") ? "index" : "offset";
+        return method(name)
+            .addJavadoc("""
+                Same as {@link #$L(int)}, but unsigned, hence the {@code $L}.
+                
+                @param $L The $L, same as for {@link #$L(int)}.
+                @return The unsigned value.
+                @throws IndexOutOfBoundsException If the $L is out of bounds.
+                """, accessor, returnType, position, position, accessor, position)
+            .addParameter(int.class, position)
             .returns(returnType)
-            .addStatement("return $T.$L($L(offset))", converterClass, converterMethod, accessor)
+            .addStatement("return $T.$L($L($L))", converterClass, converterMethod, accessor, position)
             .build();
     }
 
@@ -318,8 +373,13 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateContains() {
-        return MethodSpec.methodBuilder("contains")
-            .addModifiers(Modifier.PUBLIC)
+        return method("contains")
+            .addJavadoc("""
+                Checks if the given value is in this slice.$L
+                
+                @param value The value to look for.
+                @return Whether the value was found.
+                """, equalityDoc())
             .addParameter(primitiveType, "value")
             .returns(boolean.class)
             .addStatement("return indexOf(value) >= 0")
@@ -327,13 +387,18 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateIndexOf() {
-        MethodSpec.Builder builder = MethodSpec.methodBuilder("indexOf")
-            .addModifiers(Modifier.PUBLIC)
+        var builder = method("indexOf")
+            .addJavadoc("""
+                Returns the index of the first occurrence of the given value.$L
+                
+                @param value The value to look for.
+                @return The index, or -1 if the value is not in this slice.
+                """, equalityDoc())
             .addParameter(primitiveType, "value")
             .returns(int.class);
 
         forEachElement(builder, CodeBlock.builder()
-            .beginControlFlow("if ($L)", generateEquals("getInternal(i)", "value", type))
+            .beginControlFlow("if ($L)", generateEquals("getInternal(i)", "value"))
             .addStatement("return i")
             .endControlFlow()
             .build());
@@ -344,12 +409,17 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateLastIndexOf() {
-        return MethodSpec.methodBuilder("lastIndexOf")
-            .addModifiers(Modifier.PUBLIC)
+        return method("lastIndexOf")
+            .addJavadoc("""
+                Returns the index of the last occurrence of the given value.$L
+                
+                @param value The value to look for.
+                @return The index, or -1 if the value is not in this slice.
+                """, equalityDoc())
             .addParameter(primitiveType, "value")
             .returns(int.class)
             .beginControlFlow("for (int i = $L - 1; i >= 0; i--)", elementCount())
-            .beginControlFlow("if ($L)", generateEquals("getInternal(i)", "value", type))
+            .beginControlFlow("if ($L)", generateEquals("getInternal(i)", "value"))
             .addStatement("return i")
             .endControlFlow()
             .endControlFlow()
@@ -357,7 +427,7 @@ final class SliceGenerator {
             .build();
     }
 
-    public static CodeBlock generateEquals(String left, String right, SliceType type) {
+    private CodeBlock generateEquals(String left, String right) {
         return switch (type) {
             case Bytes, Shorts, Ints, Longs -> CodeBlock.of("$L == $L", left, right);
             case Floats ->
@@ -372,8 +442,15 @@ final class SliceGenerator {
     // region Mutable Accessors
 
     private MethodSpec generateSet() {
-        return MethodSpec.methodBuilder("set")
-            .addModifiers(Modifier.PUBLIC)
+        return method("set")
+            .addJavadoc("""
+                Sets the element at the given index.
+                
+                @param index The index of the element.
+                @param value The new value.
+                @return This slice, for chaining.
+                @throws IndexOutOfBoundsException If the index is out of bounds.
+                """)
             .addParameter(int.class, "index")
             .addParameter(primitiveType, "value")
             .returns(mutableType)
@@ -405,8 +482,7 @@ final class SliceGenerator {
     // region Slice methods
 
     private MethodSpec generateSlice1(ClassName className) {
-        return MethodSpec.methodBuilder("slice")
-            .addModifiers(Modifier.PUBLIC)
+        return override("slice")
             .addParameter(int.class, "offset")
             .returns(className)
             .addStatement("return slice(offset, $L - offset)", elementCount())
@@ -414,8 +490,7 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateSlice2(ClassName className) {
-        return MethodSpec.methodBuilder("slice")
-            .addModifiers(Modifier.PUBLIC)
+        return override("slice")
             .addParameter(int.class, "offset")
             .addParameter(int.class, "length")
             .returns(className)
@@ -429,40 +504,59 @@ final class SliceGenerator {
 
     // region Views, conversions, copies
 
-    private MethodSpec generateAsBytesOverride() {
+    private MethodSpec generateAsBytes() {
         return override("asBytes")
             .returns(thisType)
             .addStatement("return this")
             .build();
     }
 
+    private MethodSpec generateMutableAsBytes() {
+        return override("asBytes")
+            .returns(ClassName.get("", "Bytes.Mutable"))
+            .addStatement(type.isByte() ? "return this" : "return new Bytes.Mutable(array, offset, length)")
+            .build();
+    }
+
     private List<MethodSpec> generateAsTypes(boolean mutable) {
         return Arrays.stream(SliceType.values())
             .filter(t -> !t.isByte())
-            .map(t -> generateAsTypeOverride(t, mutable))
+            .map(t -> generateAsType(t, mutable))
             .toList();
     }
 
-    private MethodSpec generateAsTypeOverride(SliceType type, boolean mutable) {
-        String suffix = mutable ? ".Mutable" : "";
-        return MethodSpec.methodBuilder("as" + type.name())
-            .addModifiers(Modifier.PUBLIC)
+    private MethodSpec generateAsType(SliceType type, boolean mutable) {
+        var suffix = mutable ? ".Mutable" : "";
+        return method("as" + type.name(), mutable)
+            .addJavadoc("""
+                Returns the same bytes, seen as little-endian {@code $L} values. No data is copied, and it is only mutable
+                if this slice is.
+                
+                @return A view of the same data.
+                @throws IllegalArgumentException If the bytes do not divide evenly into {@code $L} values.
+                """, type.primitiveType(), type.primitiveType())
             .returns(ClassName.get("", type.typeName() + suffix))
             .addStatement("return new $L$L(array, offset, length)", type.typeName(), suffix)
             .build();
     }
 
     private MethodSpec generateAsBuffer() {
-        var method = type.isByte() ? "asByteBuffer" : "asTypedBuffer";
+        var statement = type.isByte()
+            ? CodeBlock.of("return asByteBuffer().slice().asReadOnlyBuffer().order($T.LITTLE_ENDIAN)", ByteOrder.class)
+            : CodeBlock.of("return asTypedBuffer().slice().asReadOnlyBuffer()");
         return override("asBuffer")
             .returns(bufferType)
-            .addStatement("return $L().slice().asReadOnlyBuffer()", method)
+            .addStatement(statement)
             .build();
     }
 
     private MethodSpec generateAsInputStream() {
-        return MethodSpec.methodBuilder("asInputStream")
-            .addModifiers(Modifier.PUBLIC)
+        return method("asInputStream")
+            .addJavadoc("""
+                Returns an input stream that reads straight from this slice, no data is copied.
+                
+                @return The input stream.
+                """)
             .returns(InputStream.class)
             .addStatement("return new $T(array, offset, length)", ByteArrayInputStream.class)
             .build();
@@ -470,8 +564,14 @@ final class SliceGenerator {
 
 
     private MethodSpec generateCopyTo() {
-        return MethodSpec.methodBuilder("copyTo")
-            .addModifiers(Modifier.PUBLIC)
+        return method("copyTo")
+            .addJavadoc("""
+                Copies this entire slice into another one.
+                
+                @param target The slice to copy to.
+                @param offset The index in the target to start at.
+                @throws IndexOutOfBoundsException If this slice does not fit in the target at that offset.
+                """)
             .addParameter(mutableType, "target")
             .addParameter(int.class, "offset")
             .returns(void.class)
@@ -481,8 +581,13 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateCopyToArray1() {
-        return MethodSpec.methodBuilder("copyTo")
-            .addModifiers(Modifier.PUBLIC)
+        return method("copyTo")
+            .addJavadoc("""
+                Copies this entire slice to the start of an array. The array can be larger, the remainder is left as is.
+                
+                @param target The array to copy to.
+                @throws IndexOutOfBoundsException If this slice does not fit in the array.
+                """)
             .addParameter(arrayType, "target")
             .returns(void.class)
             .addStatement("copyTo(target, 0, $L)", elementCount())
@@ -490,8 +595,16 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateCopyToArray3() {
-        var builder = MethodSpec.methodBuilder("copyTo")
-            .addModifiers(Modifier.PUBLIC)
+        var builder = method("copyTo")
+            .addJavadoc("""
+                Copies the start of this slice into an array. Mind that the offset is the one in the array, use
+                {@link #slice(int)} first to start somewhere else in this slice.
+                
+                @param target The array to copy to.
+                @param offset The index in the array to start at.
+                @param length The number of elements to copy.
+                @throws IndexOutOfBoundsException If either this slice or the array is too small.
+                """)
             .addParameter(arrayType, "target")
             .addParameter(int.class, "offset")
             .addParameter(int.class, "length")
@@ -520,8 +633,12 @@ final class SliceGenerator {
             case Floats, Doubles -> "ToDouble";
         };
 
-        return MethodSpec.methodBuilder("stream")
-            .addModifiers(Modifier.PUBLIC)
+        return method("stream")
+            .addJavadoc("""
+                Returns a stream of all elements, in order$L.
+                
+                @return The stream.
+                """, wideningDoc())
             .returns(streamType)
             .addStatement("return $T.range(0, $L).map$L(i -> getInternal(i))",
                 IntStream.class, elementCount(), streamMethod)
@@ -529,8 +646,12 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateToArray() {
-        return MethodSpec.methodBuilder("toArray")
-            .addModifiers(Modifier.PUBLIC).returns(arrayType)
+        return method("toArray").returns(arrayType)
+            .addJavadoc("""
+                Copies this slice into a new array.
+                
+                @return The new array.
+                """)
             .addStatement("$T result = new $T[length()]", arrayType, primitiveType)
             .addStatement("copyTo(result)")
             .addStatement("return result")
@@ -538,8 +659,13 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateToHexStringWithFormat() {
-        return MethodSpec.methodBuilder("toHexString")
-            .addModifiers(Modifier.PUBLIC)
+        return method("toHexString")
+            .addJavadoc("""
+                Formats the bytes as hexadecimal.
+                
+                @param format The format to use.
+                @return The hexadecimal string.
+                """)
             .addParameter(HexFormat.class, "format")
             .returns(String.class)
             .addStatement("return format.formatHex(array, offset, offset + length)")
@@ -547,8 +673,13 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateToStringWithCharset() {
-        return MethodSpec.methodBuilder("toString")
-            .addModifiers(Modifier.PUBLIC)
+        return method("toString")
+            .addJavadoc("""
+                Decodes the bytes to a string. This never fails, as anything malformed is replaced.
+                
+                @param charset The charset to decode with.
+                @return The decoded string.
+                """)
             .addParameter(Charset.class, "charset")
             .returns(String.class)
             .addStatement("return new String(array, offset, length, charset)")
@@ -574,6 +705,12 @@ final class SliceGenerator {
 
     private MethodSpec generateCompareTo() {
         var builder = override("compareTo")
+            .addJavadoc("""
+                Compares two slices, in the same order as {@link $T#compare($T, $T)}.$L
+                
+                @param o The slice to compare to.
+                @return Negative, zero or positive, if this slice is less than, equal to or greater than the other one.
+                """, Arrays.class, arrayType, arrayType, orderingDoc())
             .returns(int.class)
             .addParameter(thisType, "o");
 
@@ -586,12 +723,22 @@ final class SliceGenerator {
             builder.addStatement("return Integer.compare(length(), o.length())");
             builder.endControlFlow();
             builder.addStatement("int idx = mismatch >>> $L", type.primitiveShift());
-            if (primitiveType == float.class) {
-                builder.addStatement("return Integer.compare($T.floatToRawIntBits(getInternal(idx)), $T.floatToRawIntBits(o.getInternal(idx)))", Float.class, Float.class);
-            } else if (primitiveType == double.class) {
-                builder.addStatement("return Long.compare($T.doubleToRawLongBits(getInternal(idx)), $T.doubleToRawLongBits(o.getInternal(idx)))", Double.class, Double.class);
-            } else {
-                builder.addStatement("return $T.compare(getInternal(idx), o.getInternal(idx))", boxedType);
+            switch (type) {
+                case Floats -> {
+                    builder.addStatement("int result = $T.compare(getInternal(idx), o.getInternal(idx))", boxedType);
+                    builder.beginControlFlow("if (result != 0)");
+                    builder.addStatement("return result");
+                    builder.endControlFlow();
+                    builder.addStatement("return Integer.compare($T.floatToRawIntBits(getInternal(idx)), $T.floatToRawIntBits(o.getInternal(idx)))", Float.class, Float.class);
+                }
+                case Doubles -> {
+                    builder.addStatement("int result = $T.compare(getInternal(idx), o.getInternal(idx))", boxedType);
+                    builder.beginControlFlow("if (result != 0)");
+                    builder.addStatement("return result");
+                    builder.endControlFlow();
+                    builder.addStatement("return Long.compare($T.doubleToRawLongBits(getInternal(idx)), $T.doubleToRawLongBits(o.getInternal(idx)))", Double.class, Double.class);
+                }
+                default -> builder.addStatement("return $T.compare(getInternal(idx), o.getInternal(idx))", boxedType);
             }
         }
         return builder.build();
@@ -609,8 +756,15 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateTypedSet(SliceType valueType) {
-        return MethodSpec.methodBuilder("set" + valueType.capitalizedPrimitiveName())
-            .addModifiers(Modifier.PUBLIC)
+        return method("set" + valueType.capitalizedPrimitiveName())
+            .addJavadoc("""
+                Writes a little-endian {@code $L}. The offset is in bytes, and does not need to be aligned.
+                
+                @param offset The offset in bytes.
+                @param value The value to write.
+                @return This slice, for chaining.
+                @throws IndexOutOfBoundsException If the value does not fit in this slice at that offset.
+                """, valueType.primitiveType())
             .addParameter(int.class, "offset")
             .addParameter(valueType.primitiveType(), "value")
             .returns(mutableType)
@@ -621,18 +775,44 @@ final class SliceGenerator {
             .build();
     }
 
+    private MethodSpec generateAsReadOnly() {
+        return method("asReadOnly")
+            .addJavadoc("""
+                Returns this slice without the methods to change it. No data is copied, so changes made here still show up
+                there.
+                
+                @return A read-only view of the same data.
+                """)
+            .returns(thisType)
+            .addStatement("return new $T(array, offset, length)", thisType)
+            .build();
+    }
+
     private MethodSpec generateAsMutableBuffer() {
-        var method = type.isByte() ? "asByteBuffer" : "asTypedBuffer";
-        return MethodSpec.methodBuilder("asMutableBuffer")
-            .addModifiers(Modifier.PUBLIC)
+        var statement = type.isByte()
+            ? CodeBlock.of("return asByteBuffer().slice().order($T.LITTLE_ENDIAN)", ByteOrder.class)
+            : CodeBlock.of("return asTypedBuffer().slice()");
+        return method("asMutableBuffer")
+            .addJavadoc("""
+                Returns this slice as a writable, little-endian buffer. No data is copied, so writing to the buffer changes
+                this slice.
+                
+                @return A buffer over the same data.
+                """)
             .returns(bufferType)
-            .addStatement("return $L().slice()", method)
+            .addStatement(statement)
             .build();
     }
 
     private MethodSpec generateCopyFromArray1() {
-        return MethodSpec.methodBuilder("copyFrom")
-            .addModifiers(Modifier.PUBLIC)
+        return method("copyFrom")
+            .addJavadoc("""
+                Copies an entire array to the start of this slice. The slice can be larger, the remainder is left as is.
+                
+                @param source The array to copy from.
+                @return This slice, for chaining.
+                @throws IndexOutOfBoundsException If the array does not fit in this slice.
+                """)
             .addParameter(arrayType, "source")
             .returns(mutableType)
             .addStatement("return copyFrom(source, 0, source.length)")
@@ -640,8 +820,17 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateCopyFromArray3() {
-        var builder = MethodSpec.methodBuilder("copyFrom")
-            .addModifiers(Modifier.PUBLIC)
+        var builder = method("copyFrom")
+            .addJavadoc("""
+                Copies part of an array to the start of this slice. Mind that the offset is the one in the array, use
+                {@link #slice(int)} first to start somewhere else in this slice.
+                
+                @param source The array to copy from.
+                @param offset The index in the array to start at.
+                @param length The number of elements to copy.
+                @return This slice, for chaining.
+                @throws IndexOutOfBoundsException If either the array or this slice is too small.
+                """)
             .addParameter(arrayType, "source")
             .addParameter(int.class, "offset")
             .addParameter(int.class, "length")
@@ -660,41 +849,33 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateFill() {
-        var builder = MethodSpec.methodBuilder("fill")
-            .addModifiers(Modifier.PUBLIC)
+        var builder = method("fill")
+            .addJavadoc("""
+                Sets every element to the given value.
+                
+                @param value The value to set.
+                @return This slice, for chaining.
+                """)
             .addParameter(primitiveType, "value")
             .returns(mutableType);
 
-        var fastPathCheck = switch (type) {
-            case Bytes -> null;
-            case Shorts -> CodeBlock.of("value == (value & 0xFF) * 0x0101");
-            case Ints -> CodeBlock.of("value == (value & 0xFF) * 0x0101_0101");
-            case Longs -> CodeBlock.of("value == (value & 0xFF) * 0x0101_0101_0101_0101L");
-            case Floats -> CodeBlock.of("$T.floatToRawIntBits(value) == 0", Float.class);
-            case Doubles -> CodeBlock.of("$T.doubleToRawLongBits(value) == 0L", Double.class);
-        };
-
-        var fillValue = switch (type) {
-            case Bytes -> CodeBlock.of("value");
-            case Shorts, Ints, Longs -> CodeBlock.of("(byte) value");
-            case Floats, Doubles -> CodeBlock.of("(byte) 0");
-        };
-
-        if (fastPathCheck == null) {
-            builder.addStatement("$T.fill(array, offset, offset + length, $L)", Arrays.class, fillValue);
+        if (type.isByte()) {
+            builder.addStatement("$T.fill(array, offset, offset + length, value)", Arrays.class);
         } else {
-            builder.beginControlFlow("if ($L)", fastPathCheck);
-            builder.addStatement("$T.fill(array, offset, offset + length, $L)", Arrays.class, fillValue);
-            builder.nextControlFlow("else");
             forEachElement(builder, CodeBlock.of("setInternal(i, value);"));
-            builder.endControlFlow();
         }
         return builder.addStatement("return this").build();
     }
 
     private MethodSpec generateFillFrom() {
-        var builder = MethodSpec.methodBuilder("fillFrom")
-            .addModifiers(Modifier.PUBLIC)
+        var builder = method("fillFrom")
+            .addJavadoc("""
+                Reads as much as needed to fill this entire slice.$L
+                
+                @param reader The reader to read from, starting at its current position.
+                @return This slice, for chaining.
+                @throws IOException If reading fails, or there is not enough data left.
+                """, byteOrderDoc())
             .addParameter(BinaryReader.class, "reader")
             .addException(IOException.class)
             .returns(mutableType);
@@ -713,8 +894,14 @@ final class SliceGenerator {
     }
 
     private MethodSpec generateFillFromInputStream() {
-        return MethodSpec.methodBuilder("fillFrom")
-            .addModifiers(Modifier.PUBLIC)
+        return method("fillFrom")
+            .addJavadoc("""
+                Reads as much as needed to fill this entire slice. The stream is not closed.
+                
+                @param in The stream to read from.
+                @return This slice, for chaining.
+                @throws IOException If reading fails, or the stream ends too early.
+                """)
             .addParameter(InputStream.class, "in")
             .addException(IOException.class)
             .returns(mutableType)
@@ -755,10 +942,21 @@ final class SliceGenerator {
             .endControlFlow();
     }
 
-    public MethodSpec.Builder override(String name) {
-        return MethodSpec.methodBuilder(name)
-            .addModifiers(Modifier.PUBLIC)
-            .addAnnotation(Override.class);
+    private MethodSpec.Builder method(String name) {
+        return method(name, false);
+    }
+
+    private MethodSpec.Builder override(String name) {
+        return method(name, true);
+    }
+
+    private MethodSpec.Builder method(String name, boolean overrides) {
+        var builder = MethodSpec.methodBuilder(name)
+            .addModifiers(Modifier.PUBLIC);
+
+        return overrides
+            ? builder.addAnnotation(Override.class)
+            : builder;
     }
 
     private void writeClass(TypeSpec typeSpec) throws IOException {
@@ -770,4 +968,43 @@ final class SliceGenerator {
     }
 
     // endregion
+
+    // region Docs
+
+    private String factoryDoc() {
+        return type.isByte()
+            ? "Wraps existing data without copying it, so later changes to the source show up in the slice."
+            : "Copies existing data into a new slice, so later changes to the source have no effect on it.";
+    }
+
+    private String equalityDoc() {
+        return switch (type) {
+            case Bytes, Shorts, Ints, Longs -> "";
+            case Floats, Doubles ->
+                "\nValues are compared by their raw bits, so {@code 0.0} does not match {@code -0.0}, and NaN only matches\nthe exact same NaN.";
+        };
+    }
+
+    private String orderingDoc() {
+        return switch (type) {
+            case Bytes, Shorts, Ints, Longs -> "";
+            case Floats, Doubles ->
+                "\nThe exception is NaN: different NaNs are ordered by their raw bits, to stay consistent with {@code equals}.";
+        };
+    }
+
+    private String wideningDoc() {
+        return switch (type) {
+            case Bytes, Shorts -> ", sign-extended to {@code int}";
+            case Floats -> ", widened to {@code double}";
+            case Ints, Longs, Doubles -> "";
+        };
+    }
+
+    private String byteOrderDoc() {
+        return type.isByte() ? "" : "\nThe byte order of the reader is respected, so big-endian data is swapped after reading.";
+    }
+
+    // endregion
+
 }

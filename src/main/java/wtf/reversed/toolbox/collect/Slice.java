@@ -41,11 +41,31 @@ public sealed abstract class Slice
 
     /**
      * Converts the slice into a {@code Buffer} representation, allowing access to its underlying data using Java's
-     * buffer API. This method can return a view of the slice or a read-only buffer based on implementation.
+     * buffer API. The buffer is a read-only, little-endian view of the slice, even if the slice itself is mutable.
      *
      * @return A buffer representing the data of this slice.
      */
     public abstract Buffer asBuffer();
+
+    /**
+     * Returns everything from the given offset as a new slice. No data is copied, and it is only mutable if this
+     * slice is.
+     *
+     * @param offset The index of the first element.
+     * @return The rest of this slice.
+     * @throws IndexOutOfBoundsException If the offset is out of bounds.
+     */
+    public abstract Slice slice(int offset);
+
+    /**
+     * Returns part of this slice as a new slice. No data is copied, and it is only mutable if this slice is.
+     *
+     * @param offset The index of the first element.
+     * @param length The number of elements.
+     * @return The requested part of this slice.
+     * @throws IndexOutOfBoundsException If the range is out of bounds.
+     */
+    public abstract Slice slice(int offset, int length);
 
     /**
      * Converts the slice into a {@code Bytes} representation, allowing access to the underlying data defined by the
@@ -75,8 +95,8 @@ public sealed abstract class Slice
     }
 
     private Class<?> family(Class<?> clazz) {
-        Class<?> enclosing = clazz.getEnclosingClass();
-        return enclosing != null ? enclosing : clazz;
+        Class<?> parent = clazz.getSuperclass();
+        return parent != Slice.class ? parent : clazz;
     }
 
     /**
@@ -123,7 +143,8 @@ public sealed abstract class Slice
      */
     @Override
     public final String toString() {
-        String simpleName = getClass().getSimpleName().toLowerCase(Locale.ROOT);
-        return "[" + length() + " " + simpleName + "]";
+        var type = family(getClass());
+        var mutable = type != getClass() ? "mutable " : "";
+        return "[" + length() + " " + mutable + type.getSimpleName().toLowerCase(Locale.ROOT) + "]";
     }
 }

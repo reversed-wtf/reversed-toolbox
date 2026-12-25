@@ -10,7 +10,7 @@ import java.nio.*;
 import java.util.*;
 import java.util.stream.*;
 
-@Generated("wtf.reversed.toolbox.util.SliceGenerator")
+@Generated("wtf.reversed.toolbox.collect.generator.SliceGenerator")
 public sealed class Longs extends Slice implements Comparable<Longs> {
     private static final Longs EMPTY = new Longs(EMPTY_ARRAY, 0, 0);
 
@@ -19,30 +19,71 @@ public sealed class Longs extends Slice implements Comparable<Longs> {
         Check.argument((length & (Long.BYTES - 1)) == 0, "length must be a multiple of 8");
     }
 
+    /**
+     * Returns an empty slice. May be shared.
+     *
+     * @return An empty slice.
+     */
     public static Longs empty() {
         return EMPTY;
     }
 
+    /**
+     * Copies existing data into a new slice, so later changes to the source have no effect on it.
+     *
+     * @param array The array to use.
+     * @return A slice with the contents of the array.
+     */
     public static Longs copyOf(long[] array) {
         return copyOf(array, 0, array.length);
     }
 
+    /**
+     * Copies existing data into a new slice, so later changes to the source have no effect on it.
+     *
+     * @param array The array to use.
+     * @param offset The index of the first element in the array.
+     * @param length The number of elements.
+     * @return A slice with the given range of the array.
+     * @throws IndexOutOfBoundsException If the range is not within the array.
+     */
     public static Longs copyOf(long[] array, int offset, int length) {
         byte[] buffer = new byte[Math.multiplyExact(length, Long.BYTES)];
         ByteBuffer.wrap(buffer).order(ByteOrder.LITTLE_ENDIAN).asLongBuffer().put(array, offset, length);
         return new Longs(buffer, 0, buffer.length);
     }
 
+    /**
+     * Copies existing data into a new slice, so later changes to the source have no effect on it.
+     * Uses whatever is remaining in the buffer, the position is left as is.
+     *
+     * @param buffer The buffer to use, which must be backed by an accessible array.
+     * @return A slice with the remaining elements of the buffer.
+     * @throws IllegalArgumentException If the buffer is read-only or not backed by an array.
+     */
     public static Longs copyOf(LongBuffer buffer) {
         Check.argument(buffer.hasArray(), "buffer must be backed by an array");
         return copyOf(buffer.array(), buffer.arrayOffset() + buffer.position(), buffer.remaining());
     }
 
+    /**
+     * Allocates a new slice, filled with zeros. It is mutable, as there would be no way to fill it otherwise.
+     *
+     * @param length The number of elements.
+     * @return A new mutable slice.
+     */
     public static Mutable allocate(int length) {
         int byteLength = Math.multiplyExact(length, Long.BYTES);
         return new Mutable(new byte[byteLength], 0, byteLength);
     }
 
+    /**
+     * Returns the element at the given index.
+     *
+     * @param index The index of the element.
+     * @return The element.
+     * @throws IndexOutOfBoundsException If the index is out of bounds.
+     */
     public long get(int index) {
         Check.index(index, length());
         return getInternal(index);
@@ -57,10 +98,22 @@ public sealed class Longs extends Slice implements Comparable<Longs> {
         return length >>> 3;
     }
 
+    /**
+     * Checks if the given value is in this slice.
+     *
+     * @param value The value to look for.
+     * @return Whether the value was found.
+     */
     public boolean contains(long value) {
         return indexOf(value) >= 0;
     }
 
+    /**
+     * Returns the index of the first occurrence of the given value.
+     *
+     * @param value The value to look for.
+     * @return The index, or -1 if the value is not in this slice.
+     */
     public int indexOf(long value) {
         for (int i = 0, len = length(); i < len; i++) {
             if (getInternal(i) == value) {
@@ -70,6 +123,12 @@ public sealed class Longs extends Slice implements Comparable<Longs> {
         return -1;
     }
 
+    /**
+     * Returns the index of the last occurrence of the given value.
+     *
+     * @param value The value to look for.
+     * @return The index, or -1 if the value is not in this slice.
+     */
     public int lastIndexOf(long value) {
         for (int i = length() - 1; i >= 0; i--) {
             if (getInternal(i) == value) {
@@ -84,34 +143,68 @@ public sealed class Longs extends Slice implements Comparable<Longs> {
         return asTypedBuffer().slice().asReadOnlyBuffer();
     }
 
+    /**
+     * Copies this entire slice into another one.
+     *
+     * @param target The slice to copy to.
+     * @param offset The index in the target to start at.
+     * @throws IndexOutOfBoundsException If this slice does not fit in the target at that offset.
+     */
     public void copyTo(Mutable target, int offset) {
         Check.fromIndexSize(offset, length(), target.length());
         System.arraycopy(array, this.offset, target.array, target.offset + Math.multiplyExact(offset, Long.BYTES), length);
     }
 
+    /**
+     * Copies this entire slice to the start of an array. The array can be larger, the remainder is left as is.
+     *
+     * @param target The array to copy to.
+     * @throws IndexOutOfBoundsException If this slice does not fit in the array.
+     */
     public void copyTo(long[] target) {
         copyTo(target, 0, length());
     }
 
+    /**
+     * Copies the start of this slice into an array. Mind that the offset is the one in the array, use
+     * {@link #slice(int)} first to start somewhere else in this slice.
+     *
+     * @param target The array to copy to.
+     * @param offset The index in the array to start at.
+     * @param length The number of elements to copy.
+     * @throws IndexOutOfBoundsException If either this slice or the array is too small.
+     */
     public void copyTo(long[] target, int offset, int length) {
         Check.fromIndexSize(offset, length, target.length);
         Check.fromIndexSize(0, length, length());
         asTypedBuffer().get(target, offset, length);
     }
 
+    @Override
     public Longs slice(int offset) {
         return slice(offset, length() - offset);
     }
 
+    @Override
     public Longs slice(int offset, int length) {
         Check.fromIndexSize(offset, length, length());
         return new Longs(array, this.offset + Math.multiplyExact(offset, Long.BYTES), Math.multiplyExact(length, Long.BYTES));
     }
 
+    /**
+     * Returns a stream of all elements, in order.
+     *
+     * @return The stream.
+     */
     public LongStream stream() {
         return IntStream.range(0, length()).mapToLong(i -> getInternal(i));
     }
 
+    /**
+     * Copies this slice into a new array.
+     *
+     * @return The new array.
+     */
     public long[] toArray() {
         long[] result = new long[length()];
         copyTo(result);
@@ -122,6 +215,12 @@ public sealed class Longs extends Slice implements Comparable<Longs> {
         return asByteBuffer().asLongBuffer();
     }
 
+    /**
+     * Compares two slices, in the same order as {@link Arrays#compare(long[], long[])}.
+     *
+     * @param o The slice to compare to.
+     * @return Negative, zero or positive, if this slice is less than, equal to or greater than the other one.
+     */
     @Override
     public int compareTo(Longs o) {
         int prefix = Math.min(length, o.length);
@@ -138,16 +237,39 @@ public sealed class Longs extends Slice implements Comparable<Longs> {
             super(array, offset, length);
         }
 
+        /**
+         * Copies existing data into a new slice, so later changes to the source have no effect on it.
+         *
+         * @param array The array to use.
+         * @return A slice with the contents of the array.
+         */
         public static Mutable copyOf(long[] array) {
             return copyOf(array, 0, array.length);
         }
 
+        /**
+         * Copies existing data into a new slice, so later changes to the source have no effect on it.
+         *
+         * @param array The array to use.
+         * @param offset The index of the first element in the array.
+         * @param length The number of elements.
+         * @return A slice with the given range of the array.
+         * @throws IndexOutOfBoundsException If the range is not within the array.
+         */
         public static Mutable copyOf(long[] array, int offset, int length) {
             byte[] buffer = new byte[Math.multiplyExact(length, Long.BYTES)];
             ByteBuffer.wrap(buffer).order(ByteOrder.LITTLE_ENDIAN).asLongBuffer().put(array, offset, length);
             return new Mutable(buffer, 0, buffer.length);
         }
 
+        /**
+         * Sets the element at the given index.
+         *
+         * @param index The index of the element.
+         * @param value The new value.
+         * @return This slice, for chaining.
+         * @throws IndexOutOfBoundsException If the index is out of bounds.
+         */
         public Mutable set(int index, long value) {
             Check.index(index, length());
             return setInternal(index, value);
@@ -158,23 +280,63 @@ public sealed class Longs extends Slice implements Comparable<Longs> {
             return this;
         }
 
+        /**
+         * Returns this slice without the methods to change it. No data is copied, so changes made here still show up
+         * there.
+         *
+         * @return A read-only view of the same data.
+         */
+        public Longs asReadOnly() {
+            return new Longs(array, offset, length);
+        }
+
+        /**
+         * Returns this slice as a writable, little-endian buffer. No data is copied, so writing to the buffer changes
+         * this slice.
+         *
+         * @return A buffer over the same data.
+         */
         public LongBuffer asMutableBuffer() {
             return asTypedBuffer().slice();
         }
 
+        @Override
+        public Bytes.Mutable asBytes() {
+            return new Bytes.Mutable(array, offset, length);
+        }
+
+        @Override
         public Mutable slice(int offset) {
             return slice(offset, length() - offset);
         }
 
+        @Override
         public Mutable slice(int offset, int length) {
             Check.fromIndexSize(offset, length, length());
             return new Mutable(array, this.offset + Math.multiplyExact(offset, Long.BYTES), Math.multiplyExact(length, Long.BYTES));
         }
 
+        /**
+         * Copies an entire array to the start of this slice. The slice can be larger, the remainder is left as is.
+         *
+         * @param source The array to copy from.
+         * @return This slice, for chaining.
+         * @throws IndexOutOfBoundsException If the array does not fit in this slice.
+         */
         public Mutable copyFrom(long[] source) {
             return copyFrom(source, 0, source.length);
         }
 
+        /**
+         * Copies part of an array to the start of this slice. Mind that the offset is the one in the array, use
+         * {@link #slice(int)} first to start somewhere else in this slice.
+         *
+         * @param source The array to copy from.
+         * @param offset The index in the array to start at.
+         * @param length The number of elements to copy.
+         * @return This slice, for chaining.
+         * @throws IndexOutOfBoundsException If either the array or this slice is too small.
+         */
         public Mutable copyFrom(long[] source, int offset, int length) {
             Check.fromIndexSize(offset, length, source.length);
             Check.fromIndexSize(0, length, length());
@@ -182,17 +344,27 @@ public sealed class Longs extends Slice implements Comparable<Longs> {
             return this;
         }
 
+        /**
+         * Sets every element to the given value.
+         *
+         * @param value The value to set.
+         * @return This slice, for chaining.
+         */
         public Mutable fill(long value) {
-            if (value == (value & 0xFF) * 0x0101_0101_0101_0101L) {
-                Arrays.fill(array, offset, offset + length, (byte) value);
-            } else {
-                for (int i = 0, len = length(); i < len; i++) {
-                    setInternal(i, value);
-                }
+            for (int i = 0, len = length(); i < len; i++) {
+                setInternal(i, value);
             }
             return this;
         }
 
+        /**
+         * Reads as much as needed to fill this entire slice.
+         * The byte order of the reader is respected, so big-endian data is swapped after reading.
+         *
+         * @param reader The reader to read from, starting at its current position.
+         * @return This slice, for chaining.
+         * @throws IOException If reading fails, or there is not enough data left.
+         */
         public Mutable fillFrom(BinaryReader reader) throws IOException {
             reader.readBytes(new Bytes.Mutable(array, offset, length));
             if (reader.order() == ByteOrder.BIG_ENDIAN) {

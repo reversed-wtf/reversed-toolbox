@@ -260,7 +260,7 @@ public abstract class BinaryReader implements Closeable {
             return Bytes.empty();
         }
         ensureRemaining(count * (long) Byte.BYTES);
-        return Bytes.allocate(count).fillFrom(this);
+        return Bytes.allocate(count).fillFrom(this).asReadOnly();
     }
 
     /**
@@ -276,7 +276,7 @@ public abstract class BinaryReader implements Closeable {
             return Shorts.empty();
         }
         ensureRemaining(count * (long) Short.BYTES);
-        return Shorts.allocate(count).fillFrom(this);
+        return Shorts.allocate(count).fillFrom(this).asReadOnly();
     }
 
     /**
@@ -292,7 +292,7 @@ public abstract class BinaryReader implements Closeable {
             return Ints.empty();
         }
         ensureRemaining(count * (long) Integer.BYTES);
-        return Ints.allocate(count).fillFrom(this);
+        return Ints.allocate(count).fillFrom(this).asReadOnly();
     }
 
     /**
@@ -308,7 +308,7 @@ public abstract class BinaryReader implements Closeable {
             return Longs.empty();
         }
         ensureRemaining(count * (long) Long.BYTES);
-        return Longs.allocate(count).fillFrom(this);
+        return Longs.allocate(count).fillFrom(this).asReadOnly();
     }
 
     /**
@@ -324,7 +324,7 @@ public abstract class BinaryReader implements Closeable {
             return Floats.empty();
         }
         ensureRemaining(count * (long) Float.BYTES);
-        return Floats.allocate(count).fillFrom(this);
+        return Floats.allocate(count).fillFrom(this).asReadOnly();
     }
 
     /**
@@ -340,7 +340,7 @@ public abstract class BinaryReader implements Closeable {
             return Doubles.empty();
         }
         ensureRemaining(count * (long) Double.BYTES);
-        return Doubles.allocate(count).fillFrom(this);
+        return Doubles.allocate(count).fillFrom(this).asReadOnly();
     }
 
     /**
@@ -362,7 +362,7 @@ public abstract class BinaryReader implements Closeable {
         for (int i = 0; i < result.length(); i++) {
             result.set(i, readLongAsInt());
         }
-        return result;
+        return result.asReadOnly();
     }
 
     /**
@@ -383,7 +383,7 @@ public abstract class BinaryReader implements Closeable {
         for (int i = 0; i < result.length(); i++) {
             result.set(i, readHalf());
         }
-        return result;
+        return result.asReadOnly();
     }
 
     /**
